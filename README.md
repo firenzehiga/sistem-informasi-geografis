@@ -20,6 +20,7 @@ Proyek ini dibangun secara modular menggunakan 1 Django Project (`webumkm`) dan 
 | `/gempabumi/` | `gempabumi` | Pertemuan 10 (Slide 12) | **Praktikum Mandiri 2 (Monitoring Gempa Real-time BMKG)**: Menarik data 15 gempa terkini M 5.0+ dari API resmi BMKG secara *live* (dengan proteksi *offline fallback* otomatis), visualisasi *CircleMarker* berbasis kedalaman (Merah < 70 km, Kuning 70–300 km, Hijau > 300 km), ukuran radius proporsional magnitudo, legenda kartografi, serta bilah sisi (*sidebar*) interaktif dua arah. |
 | `/petaindonesia/provinsi/` | `petaindonesia` | Pertemuan 11 (Slide 11) | **Praktikum Terpandu (Peta 34 Provinsi Indonesia)**: Pemuatan data spasial koordinat `provinces.json` secara asinkron (`fetch`), sebaran 34 marker provinsi di nusantara, **kolom pencarian teks real-time** pada sidebar, serta **muat dinamis poligon GeoJSON (`province/*.geojson`) & zoom fokus** saat marker/sidebar provinsi diklik. *(Shortcut: `/provinsi/`)* |
 | `/petaindonesia/petani_jawa/` | `petaindonesia` | Pertemuan 11 (Slide 12-13) | **Praktikum Mandiri (Peta Tematik Choropleth Petani Jawa)**: Integrasi 6 berkas poligon GeoJSON Jawa (`31.geojson` s/d `36.geojson`) dengan data statistik pertanian BPS 2024 (`petani_jawa.json`). Dilengkapi **filter 5 metrik pewarnaan dinamis** (Kepadatan Penduduk, Jumlah Petani, Luas Panen Padi, Populasi, Luas Wilayah), kartu info statistik interaktif (*hover/click*), serta legenda adaptif. *(Shortcut: `/petani_jawa/`)* |
+| `/admin/` | `petaindonesia` | Pertemuan 12 (Slide 8–12) | **Panel CRUD Data Wilayah (PostgreSQL `dbwebgis`)**: Koneksi Django ORM ke PostgreSQL (`psycopg2-binary`), manajemen **34 Provinsi**, **514 Kabupaten/Kota**, dan **7.071 Kecamatan** dengan relasi *ForeignKey*, pencarian cepat, filter Provinsi, dan *autocomplete* Kabupaten/Kota. |
 
 ---
 
@@ -97,14 +98,15 @@ python3 -m venv webgis
 source webgis/bin/activate
 ```
 
-### 3. Pasang Dependensi
+### 3. Pasang Dependensi & Siapkan `.env` Database PostgreSQL
 ```bash
 pip install -r requirements.txt
 ```
-
-### 4. Jalankan Development Server
+Buat database `dbwebgis` di PostgreSQL, salin `webumkm/.env.example` menjadi `webumkm/.env` dan isi `DB_PASSWORD`, lalu jalankan migrasi:
 ```bash
 cd webumkm
+python manage.py migrate
+python manage.py createsuperuser
 python manage.py runserver
 ```
 

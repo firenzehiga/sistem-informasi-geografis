@@ -17,6 +17,8 @@ __pycache__/
 
 # Logs & Debug
 *.log
+.env
+webumkm/.env
 local_settings.py
 db.sqlite3
 
