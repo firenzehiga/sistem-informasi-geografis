@@ -1,4 +1,4 @@
-from django.db import models
+from django.contrib.gis.db import models
 
 
 class WilayahBase(models.Model):
@@ -18,6 +18,9 @@ class WilayahBase(models.Model):
 
 
 class Provinsi(WilayahBase):
+    lokasi_geometry = models.PointField(srid=4326, blank=True, null=True)
+    batas_wilayah = models.MultiPolygonField(srid=4326, blank=True, null=True)
+
     class Meta:
         db_table = 'provinces'
         verbose_name = 'Provinsi'

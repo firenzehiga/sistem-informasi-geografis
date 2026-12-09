@@ -1,9 +1,10 @@
 from django.contrib import admin
+from django.contrib.gis.admin import GISModelAdmin
 from .models import Provinsi, Kabkota, Kecamatan
 
 
 @admin.register(Provinsi)
-class ProvinsiAdmin(admin.ModelAdmin):
+class ProvinsiAdmin(GISModelAdmin):
     list_display = ('id', 'name', 'alt_name', 'latitude', 'longitude')
     search_fields = ('id', 'name', 'alt_name')
     ordering = ('id',)

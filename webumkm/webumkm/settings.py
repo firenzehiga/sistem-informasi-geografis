@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.gis',
     'petaindonesia',
     'gempabumi',
 ]
@@ -86,7 +87,7 @@ WSGI_APPLICATION = 'webumkm.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
+        'ENGINE': 'django.contrib.gis.db.backends.postgis',
         'NAME': os.environ.get('DB_NAME', 'dbwebgis'),
         'USER': os.environ.get('DB_USER', 'postgres'),
         'PASSWORD': os.environ.get('DB_PASSWORD', '290505'),
@@ -147,4 +148,16 @@ MAILERS = {
 
 # Referrer policy untuk akses resource peta lintas origin (Leaflet / OpenStreetMap)
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
+# Path library spasial GeoDjango (GDAL & GEOS) untuk Windows PostgreSQL 18 + PostGIS 3.7
+_pg_bin = Path(r'C:\Program Files\PostgreSQL\18\bin')
+if os.environ.get('GDAL_LIBRARY_PATH'):
+    GDAL_LIBRARY_PATH = os.environ['GDAL_LIBRARY_PATH']
+elif (_pg_bin / 'libgdal-39.dll').exists():
+    GDAL_LIBRARY_PATH = str(_pg_bin / 'libgdal-39.dll')
+
+if os.environ.get('GEOS_LIBRARY_PATH'):
+    GEOS_LIBRARY_PATH = os.environ['GEOS_LIBRARY_PATH']
+elif (_pg_bin / 'libgeos_c.dll').exists():
+    GEOS_LIBRARY_PATH = str(_pg_bin / 'libgeos_c.dll')
 
