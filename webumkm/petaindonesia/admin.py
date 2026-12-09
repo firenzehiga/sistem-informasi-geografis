@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.gis.admin import GISModelAdmin
-from .models import Provinsi, Kabkota, Kecamatan
+from .models import Provinsi, Kabkota, Kecamatan, KategoriUmkm, Umkm
 
 
 @admin.register(Provinsi)
@@ -23,4 +23,29 @@ class KecamatanAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'regency', 'alt_name', 'latitude', 'longitude')
     search_fields = ('id', 'name', 'alt_name', 'regency__name')
     autocomplete_fields = ('regency',)
+    ordering = ('id',)
+
+
+@admin.register(KategoriUmkm)
+class KategoriUmkmAdmin(admin.ModelAdmin):
+    list_display = ('id', 'nama')
+    search_fields = ('id', 'nama')
+    ordering = ('id',)
+
+
+@admin.register(Umkm)
+class UmkmAdmin(GISModelAdmin):
+    list_display = (
+        'id',
+        'nama',
+        'kategori_umkm',
+        'kecamatan',
+        'rating',
+        'jml_review',
+        'klaster',
+        'label_klaster',
+    )
+    search_fields = ('id', 'nama', 'kecamatan__name', 'kategori_umkm__nama', 'label_klaster')
+    list_filter = ('kategori_umkm', 'klaster')
+    autocomplete_fields = ('kecamatan',)
     ordering = ('id',)
