@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.gis.admin import GISModelAdmin
-from .models import Provinsi, Kabkota, Kecamatan, KategoriUmkm, Umkm
+from .models import Provinsi, Kabkota, Kecamatan, KategoriUmkm, Umkm, JenisFaskes, Faskes
 
 
 @admin.register(Provinsi)
@@ -19,7 +19,7 @@ class KabkotaAdmin(admin.ModelAdmin):
 
 
 @admin.register(Kecamatan)
-class KecamatanAdmin(admin.ModelAdmin):
+class KecamatanAdmin(GISModelAdmin):
     list_display = ('id', 'name', 'regency', 'alt_name', 'latitude', 'longitude')
     search_fields = ('id', 'name', 'alt_name', 'regency__name')
     autocomplete_fields = ('regency',)
@@ -47,5 +47,30 @@ class UmkmAdmin(GISModelAdmin):
     )
     search_fields = ('id', 'nama', 'kecamatan__name', 'kategori_umkm__nama', 'label_klaster')
     list_filter = ('kategori_umkm', 'klaster')
+    autocomplete_fields = ('kecamatan',)
+    ordering = ('id',)
+
+
+@admin.register(JenisFaskes)
+class JenisFaskesAdmin(admin.ModelAdmin):
+    list_display = ('id', 'nama')
+    search_fields = ('id', 'nama')
+    ordering = ('id',)
+
+
+@admin.register(Faskes)
+class FaskesAdmin(GISModelAdmin):
+    list_display = (
+        'id',
+        'nama',
+        'jenis_faskes',
+        'kelas_faskes',
+        'kecamatan',
+        'status_kepemilikan',
+        'status_bpjs',
+        'igd_24_jam',
+    )
+    search_fields = ('id', 'nama', 'alamat', 'kecamatan__name', 'jenis_faskes__nama')
+    list_filter = ('jenis_faskes', 'kelas_faskes', 'status_kepemilikan', 'status_bpjs', 'igd_24_jam')
     autocomplete_fields = ('kecamatan',)
     ordering = ('id',)

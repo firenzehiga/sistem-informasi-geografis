@@ -51,6 +51,8 @@ class Kecamatan(WilayahBase):
         related_name='kecamatan',
         db_constraint=True,
     )
+    lokasi_geometry = models.PointField(srid=4326, blank=True, null=True)
+    batas_wilayah = models.MultiPolygonField(srid=4326, blank=True, null=True)
 
     class Meta:
         db_table = 'districts'
@@ -108,6 +110,62 @@ class Umkm(models.Model):
     def save(self, *args, **kwargs):
         # Isi titik PostGIS otomatis dari longitude/latitude bila lokasi_geometry belum diisi.
         if self.lokasi_geometry is None and self.latitude and self.longitude:
+            self.lokasi_geometry = Point(self.longitude, self.latitude, srid=4326)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.nama
+
+
+class JenisFaskes(models.Model):
+    """Master jenis fasilitas kesehatan (RS Umum, RS Khusus, Puskesmas, Klinik)."""
+
+    nama = models.CharField(max_length=50, unique=True)
+
+    class Meta:
+        db_table = 'jenis_faskes'
+        verbose_name = 'Jenis Faskes'
+        verbose_name_plural = 'Daftar Jenis Faskes'
+
+    def __str__(self):
+        return self.nama
+
+
+class Faskes(models.Model):
+    """Entitas Fasilitas Kesehatan Kota Depok yang terhubung ke Kecamatan & JenisFaskes."""
+
+    nama = models.CharField(max_length=120)
+    jenis_faskes = models.ForeignKey(
+        'JenisFaskes',
+        on_delete=models.CASCADE,
+        db_column='jenis_faskes_id',
+        related_name='faskes',
+        db_constraint=True,
+    )
+    kecamatan = models.ForeignKey(
+        'Kecamatan',
+        on_delete=models.CASCADE,
+        db_column='kecamatan_id',
+        related_name='faskes',
+        db_constraint=True,
+    )
+    kelas_faskes = models.CharField(max_length=20, default='FKTP')
+    status_kepemilikan = models.CharField(max_length=30, default='Pemerintah')
+    alamat = models.TextField(default='', blank=True)
+    latitude = models.FloatField(default=0)
+    longitude = models.FloatField(default=0)
+    status_bpjs = models.BooleanField(default=True)
+    igd_24_jam = models.BooleanField(default=False)
+    sumber_referensi = models.CharField(max_length=200, default='', blank=True)
+    lokasi_geometry = models.PointField(srid=4326, blank=True, null=True)
+
+    class Meta:
+        db_table = 'faskes'
+        verbose_name = 'Fasilitas Kesehatan'
+        verbose_name_plural = 'Daftar Fasilitas Kesehatan'
+
+    def save(self, *args, **kwargs):
+        if self.latitude and self.longitude:
             self.lokasi_geometry = Point(self.longitude, self.latitude, srid=4326)
         super().save(*args, **kwargs)
 
