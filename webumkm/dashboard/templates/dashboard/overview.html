@@ -1,0 +1,1513 @@
+{% extends 'dashboard/base.html' %}
+
+{% block page_actions %}
+<a class="kt-btn kt-btn-sm kt-btn-outline" href="#metodologiUmkmSection">
+  <i aria-hidden="true" class="ki-filled ki-information-2 text-sm"></i>
+  Metodologi
+</a>
+<button class="kt-btn kt-btn-sm kt-btn-primary" id="btnOpenCreateUmkm" type="button">
+  <i aria-hidden="true" class="ki-filled ki-plus text-sm"></i>
+  Tambah UMKM
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="grid gap-5 lg:gap-7.5" id="umkmDashboardApp"
+     data-api-url="{% url 'dashboard:api_umkm_analisis' %}"
+     data-create-url="{% url 'dashboard:api_umkm_create' %}"
+     data-detect-url="{% url 'dashboard:api_detect_kecamatan' %}"
+     data-geojson-url="{% url 'dashboard:depok_kecamatan_geojson' %}">
+
+  <!-- Feedback Banner for In-Dashboard CRUD -->
+  <div class="kt-card hidden" id="crudFeedbackBanner" role="status" aria-live="polite" style="border-color: var(--primary);">
+    <div class="kt-card-content px-4 py-3 flex items-center justify-between gap-3 text-sm">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <i aria-hidden="true" class="ki-filled ki-check-circle text-lg text-primary shrink-0"></i>
+        <span class="font-medium text-foreground" id="crudFeedbackText"></span>
+      </div>
+      <button aria-label="Tutup notifikasi" class="kt-btn kt-btn-sm kt-btn-ghost kt-btn-icon shrink-0" id="btnCloseCrudFeedback" type="button">
+        <i aria-hidden="true" class="ki-filled ki-cross text-xs"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- 1. Unified Interactive Filter Bar (Cross-Filters KPI + Map + Charts + Table) -->
+  <div class="kt-card">
+    <div class="kt-card-content p-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-medium text-secondary-foreground" for="filterKecamatan">Kecamatan Depok</label>
+          <select class="kt-select kt-select-sm" data-kt-select="true" data-kt-select-placeholder="Semua 11 Kecamatan" id="filterKecamatan">
+            <option selected value="">Semua 11 Kecamatan</option>
+            {% for kec in depok_kecs %}
+            <option value="{{ kec.id }}">{{ kec.name }} ({{ kec.umkm_count }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-medium text-secondary-foreground" for="filterKlaster">Klaster K-Means</label>
+          <select class="kt-select kt-select-sm" data-kt-select="true" data-kt-select-placeholder="Semua Klaster" id="filterKlaster">
+            <option selected value="">Semua Klaster</option>
+            {% for cid, clabel in cluster_choices %}
+            <option value="{{ cid }}">Klaster {{ cid }}: {{ clabel }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-medium text-secondary-foreground" for="filterKategori">Kategori Franchise</label>
+          <select class="kt-select kt-select-sm" data-kt-select="true" data-kt-select-placeholder="Semua Kategori" id="filterKategori">
+            <option selected value="">Semua Kategori</option>
+            {% for kat in kategoris %}
+            <option value="{{ kat.id }}">{{ kat.nama }} ({{ kat.total }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-medium text-secondary-foreground" for="filterHarga">Kisaran Harga</label>
+          <select class="kt-select kt-select-sm" data-kt-select="true" data-kt-select-placeholder="Semua Harga" id="filterHarga">
+            <option selected value="">Semua Harga</option>
+            {% for hid, hlabel in harga_choices %}
+            <option value="{{ hid }}">{{ hlabel }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button class="kt-btn kt-btn-sm kt-btn-outline w-full justify-center" id="btnResetFilters" type="button">
+            <i aria-hidden="true" class="ki-filled ki-arrows-circle text-xs"></i>
+            Reset Filter
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Live Insight Summary Strip (Updates Simultaneously With Filters) -->
+  <div class="kt-card">
+    <div class="kt-card-content p-5 grid grid-cols-2 sm:grid-cols-4 gap-5">
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-medium text-secondary-foreground">Kedai Tersaring</span>
+        <div class="flex items-baseline gap-2">
+          <span class="text-2xl font-semibold text-mono webgis-mono" id="kpiTotal">-</span>
+          <span class="text-xs text-muted-foreground">dari <span id="kpiTotalAll">{{ stats.total_umkm }}</span> total</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-medium text-secondary-foreground">Rata-Rata Rating</span>
+        <div class="flex items-baseline gap-2">
+          <span class="text-2xl font-semibold text-mono webgis-mono" id="kpiRating">-</span>
+          <span class="text-xs text-muted-foreground">skala 5.0</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-medium text-secondary-foreground">Total &amp; Median Review</span>
+        <div class="flex items-baseline gap-2">
+          <span class="text-2xl font-semibold text-mono webgis-mono" id="kpiReviews">-</span>
+          <span class="text-xs text-muted-foreground" id="kpiMedianReview">median -</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-medium text-secondary-foreground">Wilayah Terpadat</span>
+        <div class="flex items-baseline gap-2">
+          <span class="text-xl font-semibold text-primary truncate" id="kpiTopDistrict">-</span>
+          <span class="text-xs text-muted-foreground webgis-mono" id="kpiTopCount"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2B. Intisari Temuan Dinamis (Otomatis Menyesuaikan Filter untuk Presentasi) -->
+  <div class="kt-card">
+    <div class="kt-card-header py-3">
+      <div class="flex items-center gap-2">
+        <i aria-hidden="true" class="ki-filled ki-abstract-26 text-base text-primary"></i>
+        <h2 class="kt-card-title">Intisari Temuan Pasar Coffee Shop Depok</h2>
+      </div>
+      <span class="text-xs text-secondary-foreground">Poin utama yang berubah otomatis mengikuti filter &amp; kecamatan aktif</span>
+    </div>
+    <div class="kt-card-content p-4 grid grid-cols-1 lg:grid-cols-3 gap-4" id="umkmInsightsGrid">
+      <div class="p-3.5 rounded-lg border border-border bg-accent/50 text-xs text-secondary-foreground">Memuat ringkasan temuan UMKM...</div>
+    </div>
+  </div>
+
+  <!-- 3. Primary Visual Workspace: Interactive Cluster/Choropleth Map (2/3) + 2 Live Charts (1/3) -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-7.5 items-stretch">
+    <!-- Left: Interactive Depok Map -->
+    <div class="lg:col-span-2">
+      <div class="kt-card h-full flex flex-col">
+        <div class="kt-card-header flex-wrap gap-3 py-3.5">
+          <div class="flex flex-col gap-0.5">
+            <h2 class="kt-card-title">Peta Sebaran &amp; Klaster Coffee Shop Depok</h2>
+            <span class="text-xs text-secondary-foreground">Klik poligon kecamatan untuk menyaring langsung; warna pin menunjukkan klaster K-Means</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <select aria-label="Mode warna poligon kecamatan" class="webgis-native-select" id="umkmPolyMode" style="width: 148px; height: 30px; font-size: 12px;">
+              <option selected value="choropleth">Warna: Kepadatan</option>
+              <option value="district">Warna: 11 Wilayah</option>
+            </select>
+            <label class="flex items-center gap-1.5 text-xs font-medium text-foreground cursor-pointer" for="toggleChoropleth">
+              <input checked class="kt-switch kt-switch-sm" id="toggleChoropleth" type="checkbox" value="1" />
+              <span>Poligon</span>
+            </label>
+            <label class="flex items-center gap-1.5 text-xs font-medium text-foreground cursor-pointer" for="toggleUmkmPins">
+              <input checked class="kt-switch kt-switch-sm" id="toggleUmkmPins" type="checkbox" value="1" />
+              <span>Pin Kedai</span>
+            </label>
+            <button class="kt-btn kt-btn-sm kt-btn-outline" id="btnResetMapZoom" type="button">Reset Peta</button>
+          </div>
+        </div>
+
+        <div class="kt-card-content p-0 relative grow flex flex-col">
+          <div aria-live="polite" class="flex items-center justify-between gap-3 px-4 py-2 text-xs bg-accent/60 border-b border-border text-foreground" id="mapStatusBanner" role="status">
+            <span id="mapStatusText">Memuat data analisis UMKM &amp; poligon PostGIS Depok...</span>
+            <button class="kt-btn kt-btn-sm kt-btn-outline hidden" id="btnRetryLoad" type="button">Muat Ulang</button>
+          </div>
+
+          <div aria-label="Peta interaktif klaster UMKM Kota Depok" class="w-full grow" id="umkmMap" style="min-height: 490px;"></div>
+        </div>
+
+        <!-- Clean Map Legend Footer -->
+        <div class="kt-card-footer flex-wrap justify-between gap-3 py-3 text-xs">
+          <div class="flex flex-wrap items-center gap-2.5 text-secondary-foreground" id="umkmPolyLegend">
+            <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#e2b857;"></span>&le;10 Jarang</span>
+            <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#74c69d;"></span>11-17 Sedang</span>
+            <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#2d6a4f;"></span>18-24 Padat</span>
+            <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#1b4332;"></span>&ge;25 Terpadat</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 text-secondary-foreground">
+            <span class="font-medium text-foreground">Pin:</span>
+            <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#1b4332;"></span>K0</span>
+            <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#40916c;"></span>K1</span>
+            <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#b54a27;"></span>K2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: 2 Synchronized Analytical Charts -->
+    <div class="lg:col-span-1 flex flex-col gap-5">
+      <!-- Chart 1: Dynamic Horizontal Bar (Districts or Top Franchises) -->
+      <div class="kt-card flex-1 flex flex-col">
+        <div class="kt-card-header py-3.5">
+          <div class="flex flex-col gap-0.5">
+            <h2 class="kt-card-title" id="barChartTitle">Sebaran per Kecamatan</h2>
+            <span class="text-xs text-secondary-foreground" id="barChartSubtitle">Jumlah kedai kopi tersaring</span>
+          </div>
+        </div>
+        <div class="kt-card-content p-4 grow">
+          <div id="umkmBarChart" style="min-height: 250px;"></div>
+        </div>
+      </div>
+
+      <!-- Chart 2: K-Means Cluster Composition Donut -->
+      <div class="kt-card flex flex-col">
+        <div class="kt-card-header py-3.5">
+          <h2 class="kt-card-title">Proporsi Klaster K-Means</h2>
+          <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary">k = 3</span>
+        </div>
+        <div class="kt-card-content p-4 flex flex-col gap-3">
+          <div id="umkmClusterDonut" style="min-height: 225px;"></div>
+          <div class="border-t border-border pt-3 grid gap-2 text-xs" id="clusterMiniSummary"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Synchronized Filtered Table of Coffee Shops -->
+  <div class="kt-card kt-card-grid min-w-full">
+    <div class="kt-card-header flex-wrap gap-3">
+      <div class="flex flex-col gap-0.5">
+        <h2 class="kt-card-title">Daftar Coffee Shop Tersaring</h2>
+        <span class="text-xs text-secondary-foreground" id="tableCountSubtitle">Menampilkan seluruh hasil filter aktif</span>
+      </div>
+      <div class="kt-input" style="width: 230px;">
+        <i aria-hidden="true" class="ki-filled ki-magnifier"></i>
+        <input aria-label="Cari nama kedai kopi" id="tableSearchInput" placeholder="Cari nama kedai..." type="text" />
+      </div>
+    </div>
+
+    <div class="kt-card-table">
+      <div class="kt-scrollable-x-auto">
+        <table class="kt-table kt-table-border align-middle w-full">
+          <thead>
+            <tr>
+              <th style="min-width: 170px;">
+                <button class="kt-table-col text-start w-full cursor-pointer sort-umkm-col" data-sort="nama" type="button">
+                  <span class="kt-table-col-label">Nama Coffee Shop</span>
+                  <span class="kt-table-col-sort"></span>
+                </button>
+              </th>
+              <th style="width: 112px;">
+                <button class="kt-table-col text-start w-full cursor-pointer sort-umkm-col" data-sort="kecamatan" type="button">
+                  <span class="kt-table-col-label">Kecamatan</span>
+                  <span class="kt-table-col-sort"></span>
+                </button>
+              </th>
+              <th style="width: 115px;">
+                <button class="kt-table-col text-start w-full cursor-pointer sort-umkm-col" data-sort="rating" type="button">
+                  <span class="kt-table-col-label">Rating</span>
+                  <span class="kt-table-col-sort"></span>
+                </button>
+              </th>
+              <th style="min-width: 145px;">Harga &amp; Akses</th>
+              <th style="width: 118px;">
+                <button class="kt-table-col text-start w-full cursor-pointer sort-umkm-col" data-sort="klaster" type="button">
+                  <span class="kt-table-col-label">Klaster</span>
+                  <span class="kt-table-col-sort"></span>
+                </button>
+              </th>
+              <th class="text-end" style="width: 155px;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="umkmTableBody">
+            <tr>
+              <td class="py-10 text-center text-secondary-foreground text-sm" colspan="6">
+                Memuat data UMKM Coffee Shop Depok...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- Native Metronic DataTable Pagination Footer -->
+      <div class="kt-card-footer justify-center md:justify-between flex-col md:flex-row gap-4 text-secondary-foreground text-xs font-medium">
+        <div class="flex items-center gap-2 order-2 md:order-1">
+          <span>Tampilkan</span>
+          <select aria-label="Jumlah baris per halaman" class="webgis-native-select" id="umkmPageSize" style="width: 72px; height: 30px;">
+            <option value="5">5</option>
+            <option selected value="10">10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+          </select>
+          <span>per halaman</span>
+        </div>
+        <div class="flex items-center gap-4 order-1 md:order-2">
+          <span class="webgis-mono" id="umkmPageInfo">0 dari 0</span>
+          <div class="kt-datatable-pagination" id="umkmPagination"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Metodologi & Cara Pengolahan Data (Metronic Native Accordion - Ringkas & Tidak Memenuhi Layar) -->
+  <div class="kt-card" id="metodologiUmkmSection">
+    <div class="kt-card-header flex-wrap gap-3 py-3.5">
+      <div class="flex flex-col gap-0.5">
+        <h2 class="kt-card-title">Metodologi &amp; Penjelasan Pengolahan Data UMKM</h2>
+        <span class="text-xs text-secondary-foreground">Klik judul di bawah untuk melihat sumber data, cara pewarnaan poligon, rumus normalisasi, dan arti 3 klaster</span>
+      </div>
+      <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary">PostGIS · K-Means++</span>
+    </div>
+    <div class="kt-card-content px-5 py-1">
+      <div class="kt-accordion" data-webgis-accordion="true">
+        <div class="kt-accordion-item" data-kt-accordion-item="true">
+          <button class="kt-accordion-toggle" data-kt-accordion-toggle="#umkmAcc1" type="button">
+            <span class="kt-accordion-title text-sm">1. Sumber Data, Pembersihan (239 ke 190 Kedai), &amp; Validasi PostGIS</span>
+            <span class="kt-accordion-indicator">
+              <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
+              <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
+            </span>
+          </button>
+          <div class="kt-accordion-content hidden" id="umkmAcc1">
+            <div class="kt-accordion-wrapper text-xs text-secondary-foreground" style="line-height: 1.6;">
+              Dataset awal berasal dari survei Google Maps Coffee Shop Kota Depok sebanyak <strong>239 baris mentah</strong>. Sebanyak <strong>49 baris dibersihkan</strong> (24 duplikat lokasi, 22 koordinat di luar batas Kota Depok seperti Bekasi dan Jakarta Timur, 2 nama kosong, dan 1 alamat teks non-koordinat), sehingga tersisa <strong>190 kedai valid</strong> dalam <strong>12 kategori franchise</strong>. Kecamatan tiap titik ditentukan secara objektif menggunakan fungsi spasial PostGIS <code>ST_Contains</code> terhadap 11 poligon kecamatan Kota Depok (SRID 4326).
+            </div>
+          </div>
+        </div>
+
+        <div class="kt-accordion-item" data-kt-accordion-item="true">
+          <button class="kt-accordion-toggle" data-kt-accordion-toggle="#umkmAcc2" type="button">
+            <span class="kt-accordion-title text-sm">2. Cara Pembagian Warna Poligon Peta &amp; Arti Warna Pin</span>
+            <span class="kt-accordion-indicator">
+              <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
+              <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
+            </span>
+          </button>
+          <div class="kt-accordion-content hidden" id="umkmAcc2">
+            <div class="kt-accordion-wrapper text-xs text-secondary-foreground flex flex-col gap-2" style="line-height: 1.6;">
+              <p>Mode <strong>Warna: Kepadatan (Choropleth)</strong> membagi 11 kecamatan menjadi 4 kelas kuantitatif berdasarkan jumlah kedai tersaring: <strong>Kuning Pasir</strong> (&le;10 kedai, jarang), <strong>Hijau Sage</strong> (11-17 kedai, sedang), <strong>Emerald</strong> (18-24 kedai, padat), dan <strong>Hijau Hutan Pekat</strong> (&ge;25 kedai, sangat padat seperti Beji dan Sukma Jaya).</p>
+              <p>Mode <strong>Warna: 11 Wilayah</strong> memberi 11 warna kartografi berbeda tanpa bentrok antar-tetangga untuk menonjolkan batas administratif kecamatan. Sementara warna pin menandakan klaster K-Means: <strong>Hijau Tua (K0)</strong>, <strong>Hijau Sage (K1)</strong>, dan <strong>Terracotta (K2)</strong>.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="kt-accordion-item" data-kt-accordion-item="true">
+          <button class="kt-accordion-toggle" data-kt-accordion-toggle="#umkmAcc3" type="button">
+            <span class="kt-accordion-title text-sm">3. Rumus Normalisasi &amp; Proses Pengolahan K-Means++ (k = 3)</span>
+            <span class="kt-accordion-indicator">
+              <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
+              <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
+            </span>
+          </button>
+          <div class="kt-accordion-content hidden" id="umkmAcc3">
+            <div class="kt-accordion-wrapper text-xs text-secondary-foreground flex flex-col gap-2" style="line-height: 1.6;">
+              <p>K-Means++ (<code>k = 3</code>, <code>seed = 42</code>) mengelompokkan kedai memakai <strong>4 fitur</strong> yang dinormalisasi di memori (angka asli di database tetap utuh):</p>
+              <ul class="flex flex-col gap-1 ps-4" style="list-style: disc;">
+                <li><strong>Rating &rarr; Bayesian Weighted Rating + IQR Winsorization:</strong> <code>WR = (v/(v+m))*R + (m/(v+m))*C</code> (<code>C = 4.65</code>, <code>m = 88.75</code>) agar kedai berulasan sedikit tidak dianggap setara dengan kedai ribuan ulasan, lalu dipotong di rentang IQR <code>[4.39, 4.98]</code> agar 3 outlier rating rendah tidak menyedot 1 klaster sendiri.</li>
+                <li><strong>Jumlah Review &rarr; Logaritma:</strong> <code>ln(1 + review)</code> untuk meredam rentang ekstrem dari 2 hingga 10.102 ulasan.</li>
+                <li><strong>Kisaran Harga (1-4) &amp; Akses Jalan (1-6):</strong> dikonversi dengan <em>Ordinal Encoding</em> dari skala terendah ke tertinggi.</li>
+                <li><strong>Standarisasi Z-Score:</strong> <code>z = (x - mean) / std</code> agar keempat fitur punya bobot setara sebelum jarak Euclidean dihitung (konvergen dalam 11 iterasi, WCSS = <code>496.65</code>, Silhouette = <code>0.2031</code>).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="kt-accordion-item" data-kt-accordion-item="true">
+          <button class="kt-accordion-toggle" data-kt-accordion-toggle="#umkmAcc4" type="button">
+            <span class="kt-accordion-title text-sm">4. Arti 3 Klaster (K0, K1, K2) &amp; Pembaruan Otomatis Saat CRUD</span>
+            <span class="kt-accordion-indicator">
+              <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
+              <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
+            </span>
+          </button>
+          <div class="kt-accordion-content hidden" id="umkmAcc4">
+            <div class="kt-accordion-wrapper text-xs text-secondary-foreground flex flex-col gap-2.5" style="line-height: 1.6;">
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                <div class="p-3 rounded-lg border border-border bg-accent/50">
+                  <strong class="text-mono">K0: Unggulan &amp; Strategis (56)</strong><br/>
+                  Jalan raya utama/mal, rating tinggi (4.75), ulasan paling ramai (median 499), harga menengah-atas hingga premium. Contoh: Kopi Nako, Jacob Koffie.
+                </div>
+                <div class="p-3 rounded-lg border border-border bg-accent/50">
+                  <strong class="text-mono">K1: Lingkungan Populer (85)</strong><br/>
+                  Masuk jalan lokal/perumahan/kampus, rating tertinggi (4.76), harga lebih ramah kantong, mayoritas independen. Contoh: bakalkopi, Toko Kopi Manusia.
+                </div>
+                <div class="p-3 rounded-lg border border-border bg-accent/50">
+                  <strong class="text-mono">K2: Prioritas Kualitas (49)</strong><br/>
+                  Berada di koridor jalan ramai, namun rating tertinggal (4.34) dibanding rata-rata Depok (4.65). Fokus evaluasi layanan &amp; produk.
+                </div>
+              </div>
+              <p>Setiap aksi <strong>Tambah, Edit, atau Hapus</strong> di dashboard otomatis mendeteksi kecamatan via PostGIS dan menghitung ulang seluruh K-Means++ secara real-time.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Metronic Native Modal: Tambah / Edit Coffee Shop -->
+<div aria-labelledby="umkmModalTitle" aria-modal="true" class="kt-modal" data-kt-modal="true" id="umkmCrudModal" role="dialog">
+  <div class="kt-modal-content w-full" style="max-width: 680px; margin: 28px auto;">
+    <form id="umkmCrudForm" novalidate>
+      {% csrf_token %}
+      <input id="crudUmkmId" type="hidden" value="" />
+
+      <div class="kt-modal-header">
+        <div class="flex flex-col gap-0.5">
+          <h3 class="kt-modal-title" id="umkmModalTitle">Tambah Coffee Shop Depok</h3>
+          <span class="text-xs text-secondary-foreground">Data disimpan ke PostgreSQL/PostGIS dan klaster K-Means dihitung ulang otomatis</span>
+        </div>
+        <button aria-label="Tutup modal" class="kt-modal-close kt-btn kt-btn-sm kt-btn-ghost kt-btn-icon" data-kt-modal-dismiss="true" type="button">
+          <i aria-hidden="true" class="ki-filled ki-cross text-xs"></i>
+        </button>
+      </div>
+
+      <div class="kt-modal-body flex flex-col gap-4" style="max-height: 74vh;">
+        <div class="hidden px-3.5 py-2.5 rounded-lg text-xs font-medium text-destructive bg-accent/60" id="crudFormError" role="alert"></div>
+
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-medium text-secondary-foreground" for="crudNama">Nama Coffee Shop <span class="text-destructive">*</span></label>
+          <input class="kt-input" id="crudNama" maxlength="100" placeholder="Contoh: Kopi Senja Margonda" required type="text" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-secondary-foreground" for="crudKategori">Kategori / Franchise <span class="text-destructive">*</span></label>
+            <select class="webgis-native-select" id="crudKategori" required>
+              {% for kat in kategoris %}
+              <option value="{{ kat.id }}">{{ kat.nama }}</option>
+              {% endfor %}
+              <option value="__new__">+ Tambah Kategori Baru...</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5 hidden" id="crudKategoriBaruWrap">
+            <label class="text-xs font-medium text-secondary-foreground" for="crudKategoriBaru">Nama Kategori Baru <span class="text-destructive">*</span></label>
+            <input class="kt-input" id="crudKategoriBaru" maxlength="45" placeholder="Contoh: Kopi Tuku Depok" type="text" />
+          </div>
+
+          <div class="flex flex-col gap-1.5" id="crudKecamatanWrap">
+            <label class="text-xs font-medium text-secondary-foreground" for="crudKecamatan">Kecamatan Depok (Otomatis via PostGIS)</label>
+            <select class="webgis-native-select" id="crudKecamatan" required>
+              {% for kec in depok_kecs %}
+              <option value="{{ kec.id }}">{{ kec.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-secondary-foreground" for="crudRating">Rating Google Maps (1.0 - 5.0) <span class="text-destructive">*</span></label>
+            <input class="kt-input webgis-mono" id="crudRating" max="5" min="1" required step="0.1" type="number" value="4.7" />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-secondary-foreground" for="crudReview">Jumlah Review <span class="text-destructive">*</span></label>
+            <input class="kt-input webgis-mono" id="crudReview" min="0" required step="1" type="number" value="120" />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-secondary-foreground" for="crudHarga">Kisaran Harga</label>
+            <select class="webgis-native-select" id="crudHarga" required>
+              {% for hid, hlabel in harga_choices %}
+              <option value="{{ hid }}">{{ hid }} - {{ hlabel }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-secondary-foreground" for="crudJalan">Akses Lokasi Jalan</label>
+            <select class="webgis-native-select" id="crudJalan" required>
+              {% for jid, jlabel in jalan_choices %}
+              <option value="{{ jid }}">{{ jid }} - {{ jlabel }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-secondary-foreground" for="crudLat">Latitude <span class="text-destructive">*</span></label>
+            <input class="kt-input webgis-mono" id="crudLat" required step="0.000001" type="number" value="-6.395000" />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-secondary-foreground" for="crudLng">Longitude <span class="text-destructive">*</span></label>
+            <input class="kt-input webgis-mono" id="crudLng" required step="0.000001" type="number" value="106.822000" />
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-medium text-secondary-foreground">Pilih Titik Lokasi di Peta Depok</span>
+            <span class="text-primary font-medium" id="crudPostgisHint">Klik peta untuk mengisi koordinat &amp; mendeteksi kecamatan</span>
+          </div>
+          <div class="w-full rounded-lg border border-border overflow-hidden" id="crudPickerMap" style="height: 200px;"></div>
+        </div>
+      </div>
+
+      <div class="kt-modal-footer justify-end">
+        <button class="kt-btn kt-btn-sm kt-btn-outline" data-kt-modal-dismiss="true" type="button">Batal</button>
+        <button class="kt-btn kt-btn-sm kt-btn-primary" id="btnSubmitUmkm" type="submit">
+          <i aria-hidden="true" class="ki-filled ki-check text-xs"></i>
+          <span id="btnSubmitUmkmLabel">Simpan Data</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Metronic Native Modal: Konfirmasi Hapus Coffee Shop -->
+<div aria-labelledby="deleteModalTitle" aria-modal="true" class="kt-modal" data-kt-modal="true" id="umkmDeleteModal" role="dialog">
+  <div class="kt-modal-content w-full" style="max-width: 440px; margin: 80px auto;">
+    <div class="kt-modal-header">
+      <h3 class="kt-modal-title" id="deleteModalTitle">Hapus Coffee Shop</h3>
+      <button aria-label="Tutup dialog hapus" class="kt-modal-close kt-btn kt-btn-sm kt-btn-ghost kt-btn-icon" data-kt-modal-dismiss="true" type="button">
+        <i aria-hidden="true" class="ki-filled ki-cross text-xs"></i>
+      </button>
+    </div>
+    <div class="kt-modal-body flex flex-col gap-3 text-sm">
+      <p class="text-foreground">
+        Yakin ingin menghapus <strong id="deleteUmkmName">-</strong> dari basis data PostgreSQL?
+      </p>
+      <div class="p-3 rounded-lg bg-accent/60 border border-border text-xs text-secondary-foreground" id="deleteUmkmMeta"></div>
+      <div class="hidden px-3 py-2 rounded-lg text-xs font-medium text-destructive bg-accent/60" id="deleteFormError" role="alert"></div>
+    </div>
+    <div class="kt-modal-footer justify-end">
+      <button class="kt-btn kt-btn-sm kt-btn-outline" data-kt-modal-dismiss="true" type="button">Batal</button>
+      <button class="kt-btn kt-btn-sm kt-btn-destructive" id="btnConfirmDeleteUmkm" type="button">
+        <i aria-hidden="true" class="ki-filled ki-trash text-xs"></i>
+        <span>Hapus Permanen</span>
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const appEl = document.getElementById('umkmDashboardApp');
+    const apiUrl = appEl.dataset.apiUrl;
+    const createUrl = appEl.dataset.createUrl;
+    const detectUrl = appEl.dataset.detectUrl;
+    const geojsonUrl = appEl.dataset.geojsonUrl;
+    const itemById = {};
+
+    const selKec = document.getElementById('filterKecamatan');
+    const selKlaster = document.getElementById('filterKlaster');
+    const selKategori = document.getElementById('filterKategori');
+    const selHarga = document.getElementById('filterHarga');
+    const tableSearch = document.getElementById('tableSearchInput');
+
+    const statusBanner = document.getElementById('mapStatusBanner');
+    const statusText = document.getElementById('mapStatusText');
+    const retryBtn = document.getElementById('btnRetryLoad');
+
+    // 1. Initialize Leaflet Map
+    const map = L.map('umkmMap').setView([-6.395, 106.822], 12);
+    window.WebGISTheme.bindMap(map);
+
+    const pinIcons = {
+      0: window.WebGISTheme.createPinIcon('k0'),
+      1: window.WebGISTheme.createPinIcon('k1'),
+      2: window.WebGISTheme.createPinIcon('k2'),
+    };
+
+    const umkmPinLayer = L.featureGroup().addTo(map);
+    let polygonLayer = null;
+    let cachedGeojson = null;
+    let lastData = null;
+    const markerById = {};
+    const polygonById = {};
+
+    function escapeHtml(val) {
+      return String(val ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;',
+      }[ch]));
+    }
+
+    function syncKTSelect(el, val) {
+      el.value = val;
+      if (window.KTSelect) {
+        const inst = window.KTSelect.getInstance(el);
+        if (inst && typeof inst.update === 'function') inst.update();
+      }
+    }
+
+    // 11-District Cartographic Palette (Zero Collisions, High Neighbor Contrast) & 4-Class Choropleth Ramp
+    const DISTRICT_COLOR_MAP = {
+      3276050: '#2d6a4f', // BEJI
+      3276011: '#c85a32', // BOJONGSARI
+      3276031: '#2a6f97', // CILODONG
+      3276040: '#8f6d3c', // CIMANGGIS
+      3276061: '#6a4c93', // CINERE
+      3276021: '#d4a017', // CIPAYUNG
+      3276060: '#3a7d7c', // LIMO
+      3276020: '#bc4749', // PANCORAN MAS
+      3276010: '#588157', // SAWANGAN
+      3276030: '#7f5539', // SUKMA JAYA
+      3276041: '#b56576', // TAPOS
+    };
+    const polyModeEl = document.getElementById('umkmPolyMode');
+    const polyLegendEl = document.getElementById('umkmPolyLegend');
+
+    function updateUmkmPolyLegend() {
+      if (!polyLegendEl) return;
+      if (polyModeEl && polyModeEl.value === 'district') {
+        polyLegendEl.innerHTML = '<span>11 warna unik membedakan batas tiap kecamatan Kota Depok</span>';
+      } else {
+        polyLegendEl.innerHTML =
+          '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#e2b857;"></span>&le;10 Jarang</span>' +
+          '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#74c69d;"></span>11-17 Sedang</span>' +
+          '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#2d6a4f;"></span>18-24 Padat</span>' +
+          '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#1b4332;"></span>&ge;25 Terpadat</span>';
+      }
+    }
+
+    function getChoroplethStyle(feature) {
+      const dark = window.WebGISTheme.isDark();
+      const idNum = Number(feature.properties.id);
+      const idStr = String(idNum);
+      const counts = lastData ? lastData.district_counts : {};
+      const count = counts[idStr] || 0;
+      const isSelected = selKec.value === idStr;
+      const mode = polyModeEl ? polyModeEl.value : 'choropleth';
+
+      if (mode === 'district') {
+        const fill = DISTRICT_COLOR_MAP[idNum] || '#2d6a4f';
+        return {
+          color: isSelected ? (dark ? '#ffffff' : '#1b1a17') : (dark ? '#d8e2dc' : '#2f2d28'),
+          weight: isSelected ? 3.2 : 1.7,
+          opacity: isSelected ? 1 : 0.85,
+          fillColor: fill,
+          fillOpacity: isSelected ? 0.54 : (dark ? 0.38 : 0.34),
+        };
+      }
+
+      // 4-Class Contrasting Quantitative Choropleth (Warm Sand -> Sage -> Emerald -> Deep Forest)
+      let fillColor = dark ? '#32433b' : '#d8d2c5';
+      let fillOpacity = 0.14;
+      if (count >= 25) {
+        fillColor = dark ? '#2d6a4f' : '#1b4332';
+        fillOpacity = dark ? 0.56 : 0.52;
+      } else if (count >= 18) {
+        fillColor = dark ? '#40916c' : '#2d6a4f';
+        fillOpacity = dark ? 0.46 : 0.42;
+      } else if (count >= 11) {
+        fillColor = '#74c69d';
+        fillOpacity = dark ? 0.38 : 0.36;
+      } else if (count > 0) {
+        fillColor = '#e2b857';
+        fillOpacity = dark ? 0.40 : 0.38;
+      }
+
+      return {
+        color: isSelected ? (dark ? '#e07a52' : '#b54a27') : (dark ? '#95d5b2' : '#1b4332'),
+        weight: isSelected ? 3.0 : 1.6,
+        opacity: isSelected ? 1 : 0.85,
+        fillColor,
+        fillOpacity,
+      };
+    }
+
+    function renderPolygons() {
+      if (!cachedGeojson) return;
+      if (polygonLayer) map.removeLayer(polygonLayer);
+
+      polygonLayer = L.geoJSON(cachedGeojson, {
+        style: getChoroplethStyle,
+        onEachFeature: (feature, layer) => {
+          const id = feature.properties.id;
+          const name = feature.properties.name;
+          polygonById[id] = layer;
+
+          layer.on({
+            mouseover: () => {
+              const cnt = (lastData && lastData.district_counts[String(id)]) || 0;
+              layer.bindTooltip(
+                `<strong>KEC. ${escapeHtml(name)}</strong><br/><span style="font-size:11px">${cnt} kedai tersaring (klik untuk filter)</span>`,
+                { sticky: true }
+              ).openTooltip();
+              layer.setStyle({ weight: 2.6 });
+            },
+            mouseout: () => {
+              if (polygonLayer) polygonLayer.resetStyle(layer);
+            },
+            click: () => {
+              const nextVal = selKec.value === String(id) ? '' : String(id);
+              syncKTSelect(selKec, nextVal);
+              loadAnalysis();
+            },
+          });
+        },
+      });
+
+      if (document.getElementById('toggleChoropleth').checked) {
+        polygonLayer.addTo(map);
+        polygonLayer.bringToBack();
+      }
+    }
+
+    function renderUmkmMarkers(points) {
+      umkmPinLayer.clearLayers();
+      Object.keys(markerById).forEach((k) => delete markerById[k]);
+
+      points.forEach((u) => {
+        itemById[u.id] = u;
+        if (!u.latitude || !u.longitude) return;
+        const icon = pinIcons[u.klaster] || pinIcons[1];
+        const marker = L.marker([u.latitude, u.longitude], { icon })
+          .bindPopup(
+            `<div style="min-width:215px">
+              <strong>${escapeHtml(u.nama)}</strong><br/>
+              <span style="font-size:12px;opacity:.85">${escapeHtml(u.kategori)} · KEC. ${escapeHtml(u.kecamatan)}</span><br/>
+              <span style="font-size:12px">Rating: <b>${u.rating ?? '-'}</b> (${Number(u.jml_review).toLocaleString('id-ID')} ulasan)</span><br/>
+              <span style="font-size:12px">Harga: ${escapeHtml(u.harga_label)}</span><br/>
+              <span style="font-size:12px">Akses: ${escapeHtml(u.jalan_label)}</span><br/>
+              <span style="font-size:11.5px;font-weight:600;color:${u.klaster === 2 ? '#b54a27' : '#1b4332'}">Klaster ${u.klaster}: ${escapeHtml(u.label_klaster)}</span>
+              <div style="display:flex;gap:6px;margin-top:8px;padding-top:6px;border-top:1px solid rgba(128,128,128,.25)">
+                <button type="button" class="kt-btn kt-btn-sm kt-btn-outline popup-edit-umkm" data-id="${u.id}" style="height:24px;padding:0 8px;font-size:11px">Edit</button>
+                <button type="button" class="kt-btn kt-btn-sm kt-btn-outline popup-delete-umkm" data-id="${u.id}" style="height:24px;padding:0 8px;font-size:11px;color:#b42318">Hapus</button>
+              </div>
+            </div>`
+          )
+          .addTo(umkmPinLayer);
+        markerById[u.id] = marker;
+      });
+
+      if (!document.getElementById('toggleUmkmPins').checked) {
+        map.removeLayer(umkmPinLayer);
+      } else if (!map.hasLayer(umkmPinLayer)) {
+        umkmPinLayer.addTo(map);
+      }
+    }
+
+    function fitMapToSelection() {
+      if (selKec.value && polygonById[Number(selKec.value)]) {
+        map.fitBounds(polygonById[Number(selKec.value)].getBounds().pad(0.18), { maxZoom: 14 });
+      } else if (polygonLayer && polygonLayer.getBounds().isValid()) {
+        map.fitBounds(polygonLayer.getBounds().pad(0.05));
+      } else if (umkmPinLayer.getLayers().length > 0) {
+        map.fitBounds(umkmPinLayer.getBounds().pad(0.12));
+      }
+    }
+
+    // 2. Charts (Horizontal Bar + Cluster Donut)
+    let barChart = null;
+    let donutChart = null;
+
+    function renderCharts(data) {
+      const pal = window.WebGISTheme.chartPalette();
+
+      // Bar Chart
+      document.getElementById('barChartTitle').textContent = data.bar_chart.title;
+      document.getElementById('barChartSubtitle').textContent = data.bar_chart.subtitle;
+
+      if (barChart) barChart.destroy();
+      const hasBar = data.bar_chart.labels.length > 0;
+      const barContainer = document.getElementById('umkmBarChart');
+      if (!hasBar) {
+        barContainer.innerHTML = '<div class="py-10 text-center text-xs text-secondary-foreground">Tidak ada data untuk kombinasi filter ini.</div>';
+      } else {
+        barContainer.innerHTML = '';
+        barChart = new ApexCharts(barContainer, {
+          chart: {
+            type: 'bar',
+            height: 265,
+            toolbar: { show: false },
+            foreColor: pal.foreColor,
+            background: 'transparent',
+          },
+          series: [{ name: 'Jumlah Kedai', data: data.bar_chart.values }],
+          xaxis: {
+            categories: data.bar_chart.labels,
+            labels: { formatter: (v) => Math.round(v) },
+          },
+          yaxis: {
+            labels: { maxWidth: 120, style: { fontSize: '11px' } },
+          },
+          plotOptions: {
+            bar: { horizontal: true, borderRadius: 4, barHeight: '62%' },
+          },
+          colors: [pal.primary],
+          grid: { borderColor: pal.gridBorder, strokeDashArray: 4 },
+          dataLabels: { enabled: true, style: { fontSize: '10px' } },
+          tooltip: { theme: pal.tooltipTheme },
+        });
+        barChart.render();
+      }
+
+      // Donut Chart
+      if (donutChart) donutChart.destroy();
+      const cs = data.cluster_summary;
+      const totalC = cs.reduce((acc, r) => acc + r.total, 0);
+      const donutEl = document.getElementById('umkmClusterDonut');
+      if (totalC === 0) {
+        donutEl.innerHTML = '<div class="py-10 text-center text-xs text-secondary-foreground">0 kedai cocok dengan filter.</div>';
+      } else {
+        donutEl.innerHTML = '';
+        donutChart = new ApexCharts(donutEl, {
+          chart: {
+            type: 'donut',
+            height: 225,
+            foreColor: pal.foreColor,
+            background: 'transparent',
+          },
+          series: cs.map((r) => r.total),
+          labels: cs.map((r) => `K${r.klaster}: ${r.label}`),
+          colors: [pal.primary, pal.mid, pal.accent],
+          legend: { show: false },
+          stroke: { width: 2, colors: [window.WebGISTheme.isDark() ? '#161d1a' : '#fcfaf5'] },
+          dataLabels: {
+            enabled: true,
+            style: { fontSize: '11px', fontWeight: 600, colors: ['#ffffff'] },
+            dropShadow: { enabled: false },
+          },
+          plotOptions: {
+            pie: {
+              expandOnClick: false,
+              donut: { size: '54%' },
+            },
+          },
+          tooltip: {
+            fillSeriesColor: false,
+            theme: pal.tooltipTheme,
+            y: { formatter: (val) => `${val} kedai` },
+          },
+        });
+        donutChart.render();
+      }
+
+      // Compact Cluster Summary List (concise names, never clipped)
+      const shortLabels = ['Unggulan & Strategis', 'Lingkungan Populer', 'Prioritas Kualitas'];
+      const colors = ['#1b4332', '#40916c', '#b54a27'];
+      document.getElementById('clusterMiniSummary').innerHTML = cs
+        .map(
+          (r, i) => `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="rounded-full size-2 shrink-0" style="background:${colors[i]}"></span>
+              <span class="truncate text-mono font-medium">K${r.klaster}: ${shortLabels[i]}</span>
+            </div>
+            <span class="webgis-mono text-secondary-foreground shrink-0">${r.total} · ★${r.avg_rating.toFixed(2)}</span>
+          </div>`
+        )
+        .join('');
+    }
+
+    // 3. Paginated & Sortable Filtered Table Renderer (Metronic DataTable Pagination Style)
+    let currentPage = 1;
+    let pageSize = 10;
+    let sortKey = 'rating';
+    let sortDir = 'desc';
+
+    const pageSizeEl = document.getElementById('umkmPageSize');
+    const pageInfoEl = document.getElementById('umkmPageInfo');
+    const paginationEl = document.getElementById('umkmPagination');
+
+    function buildPaginationButtons(container, page, totalPages, onPage) {
+      if (totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+      }
+      const pages = [];
+      const addPage = (p) => {
+        if (!pages.includes(p) && p >= 1 && p <= totalPages) pages.push(p);
+      };
+      addPage(1);
+      for (let p = Math.max(2, page - 1); p <= Math.min(totalPages - 1, page + 1); p++) addPage(p);
+      addPage(totalPages);
+
+      let html = `<button type="button" class="kt-datatable-pagination-button kt-datatable-pagination-prev" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="Halaman sebelumnya">&lsaquo;</button>`;
+      let prevP = 0;
+      pages.forEach((p) => {
+        if (prevP && p - prevP > 1) {
+          html += `<span class="kt-datatable-pagination-button" aria-hidden="true">...</span>`;
+        }
+        html += `<button type="button" class="kt-datatable-pagination-button ${p === page ? 'active' : ''}" data-page="${p}">${p}</button>`;
+        prevP = p;
+      });
+      html += `<button type="button" class="kt-datatable-pagination-button kt-datatable-pagination-next" data-page="${page + 1}" ${page >= totalPages ? 'disabled' : ''} aria-label="Halaman berikutnya">&rsaquo;</button>`;
+      container.innerHTML = html;
+
+      container.querySelectorAll('button[data-page]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = Number(btn.dataset.page);
+          if (target >= 1 && target <= totalPages) onPage(target);
+        });
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('umkmTableBody');
+      if (!lastData) return;
+      const q = tableSearch.value.trim().toLowerCase();
+      const filtered = lastData.points.filter((u) => {
+        if (!q) return true;
+        return (
+          u.nama.toLowerCase().includes(q) ||
+          u.kecamatan.toLowerCase().includes(q) ||
+          u.kategori.toLowerCase().includes(q)
+        );
+      });
+
+      filtered.sort((a, b) => {
+        const mul = sortDir === 'asc' ? 1 : -1;
+        if (sortKey === 'rating') {
+          const diff = (a.rating || 0) - (b.rating || 0);
+          return diff !== 0 ? diff * mul : ((a.jml_review || 0) - (b.jml_review || 0)) * mul;
+        }
+        if (sortKey === 'klaster') return ((a.klaster ?? 0) - (b.klaster ?? 0)) * mul;
+        return String(a[sortKey] || '').localeCompare(String(b[sortKey] || '')) * mul;
+      });
+
+      const totalRows = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const startIdx = (currentPage - 1) * pageSize;
+      const slice = filtered.slice(startIdx, startIdx + pageSize);
+
+      const startDisp = totalRows === 0 ? 0 : startIdx + 1;
+      const endDisp = Math.min(startIdx + slice.length, totalRows);
+      document.getElementById('tableCountSubtitle').textContent =
+        `Total ${totalRows} kedai cocok dengan filter aktif`;
+      pageInfoEl.textContent = `${startDisp}-${endDisp} dari ${totalRows}`;
+
+      buildPaginationButtons(paginationEl, currentPage, totalPages, (p) => {
+        currentPage = p;
+        renderTable();
+      });
+
+      if (slice.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 text-center text-secondary-foreground text-sm">
+              Tidak ada coffee shop yang cocok dengan filter atau kata kunci tersebut.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      const badgeClass = (k) => (k === 0 ? 'kt-badge-success' : k === 1 ? 'kt-badge-primary' : 'kt-badge-warning');
+      const shortClusterName = (k) => (k === 0 ? 'Unggulan' : k === 1 ? 'Populer' : 'Prioritas');
+      tbody.innerHTML = slice
+        .map(
+          (u) => `
+          <tr>
+            <td>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-medium text-sm text-mono">${escapeHtml(u.nama)}</span>
+                <span class="text-xs text-secondary-foreground">${escapeHtml(u.kategori)}</span>
+              </div>
+            </td>
+            <td class="text-xs font-medium text-foreground">${escapeHtml(u.kecamatan)}</td>
+            <td>
+              <div class="flex flex-col gap-0.5">
+                <span class="webgis-mono text-xs font-semibold text-mono">★ ${u.rating ?? '-'}</span>
+                <span class="webgis-mono text-xs text-secondary-foreground">${Number(u.jml_review).toLocaleString('id-ID')} ulasan</span>
+              </div>
+            </td>
+            <td>
+              <div class="flex flex-col gap-0.5 text-xs">
+                <span class="text-foreground">${escapeHtml(u.harga_label)}</span>
+                <span class="text-secondary-foreground">${escapeHtml(u.jalan_label)}</span>
+              </div>
+            </td>
+            <td>
+              <span class="kt-badge kt-badge-sm kt-badge-outline ${badgeClass(u.klaster)}" title="Klaster ${u.klaster}: ${escapeHtml(u.label_klaster)}">
+                K${u.klaster}: ${shortClusterName(u.klaster)}
+              </span>
+            </td>
+            <td class="text-end">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <button type="button" class="kt-btn kt-btn-sm kt-btn-outline focus-umkm-btn" data-id="${u.id}" title="Fokus ke lokasi pada peta">
+                  Fokus
+                </button>
+                <button type="button" class="kt-btn kt-btn-sm kt-btn-outline edit-umkm-btn" data-id="${u.id}" title="Ubah data kedai">
+                  Edit
+                </button>
+                <button type="button" class="kt-btn kt-btn-sm kt-btn-outline kt-btn-icon delete-umkm-btn" data-id="${u.id}" title="Hapus kedai" aria-label="Hapus ${escapeHtml(u.nama)}">
+                  <i aria-hidden="true" class="ki-filled ki-trash text-xs text-destructive"></i>
+                </button>
+              </div>
+            </td>
+          </tr>`
+        )
+        .join('');
+    }
+
+    function renderUmkmInsights(insights) {
+      const grid = document.getElementById('umkmInsightsGrid');
+      if (!grid) return;
+      if (!insights || insights.length === 0) {
+        grid.innerHTML = '';
+        return;
+      }
+      grid.innerHTML = insights
+        .map(
+          (ins) => `
+          <div class="p-3.5 rounded-lg border border-border bg-accent/50 flex flex-col gap-1">
+            <span class="text-xs font-semibold uppercase text-primary">${escapeHtml(ins.tag)}</span>
+            <span class="text-sm font-semibold text-mono">${escapeHtml(ins.headline)}</span>
+            <p class="text-xs text-secondary-foreground" style="line-height: 1.5;">${escapeHtml(ins.detail)}</p>
+          </div>`
+        )
+        .join('');
+    }
+
+    // 4. Master Fetch Function
+    async function loadAnalysis() {
+      statusBanner.classList.remove('hidden');
+      retryBtn.classList.add('hidden');
+      statusText.textContent = 'Memperbarui data analisis UMKM...';
+
+      const params = new URLSearchParams();
+      if (selKec.value) params.set('kecamatan_id', selKec.value);
+      if (selKlaster.value) params.set('klaster', selKlaster.value);
+      if (selKategori.value) params.set('kategori_id', selKategori.value);
+      if (selHarga.value) params.set('harga', selHarga.value);
+
+      try {
+        const [dataRes, geoRes] = await Promise.all([
+          fetch(apiUrl + '?' + params.toString()),
+          cachedGeojson ? Promise.resolve(null) : fetch(geojsonUrl),
+        ]);
+        if (!dataRes.ok) throw new Error('API error ' + dataRes.status);
+        lastData = await dataRes.json();
+
+        if (geoRes) {
+          if (!geoRes.ok) throw new Error('GeoJSON error ' + geoRes.status);
+          cachedGeojson = await geoRes.json();
+        }
+
+        // Update KPIs & Sidebar Badge
+        const s = lastData.summary;
+        document.getElementById('kpiTotal').textContent = s.total.toLocaleString('id-ID');
+        const totalAll = s.total_all ?? s.total;
+        const kpiAllEl = document.getElementById('kpiTotalAll');
+        if (kpiAllEl) kpiAllEl.textContent = totalAll.toLocaleString('id-ID');
+        const sideBadge = document.getElementById('sidebarUmkmBadge');
+        if (sideBadge) sideBadge.textContent = totalAll;
+        document.getElementById('kpiRating').textContent = s.total > 0 ? s.avg_rating.toFixed(2) : '-';
+        document.getElementById('kpiReviews').textContent = s.total_reviews.toLocaleString('id-ID');
+        document.getElementById('kpiMedianReview').textContent = `median ${s.median_reviews.toLocaleString('id-ID')}`;
+        document.getElementById('kpiTopDistrict').textContent = s.top_district;
+        document.getElementById('kpiTopCount').textContent = s.top_district_count ? `(${s.top_district_count} kedai)` : '';
+
+        if (lastData.meta && Array.isArray(lastData.meta.kategoris)) {
+          refreshCategoryOptions(lastData.meta.kategoris);
+        }
+        if (lastData.meta && lastData.meta.kecamatan_totals) {
+          refreshKecamatanOptions(lastData.meta.kecamatan_totals);
+        }
+
+        renderUmkmInsights(lastData.insights);
+        renderPolygons();
+        renderUmkmMarkers(lastData.points);
+        fitMapToSelection();
+        renderCharts(lastData);
+        currentPage = 1;
+        renderTable();
+
+        statusBanner.classList.add('hidden');
+      } catch (err) {
+        statusText.textContent = 'Gagal memuat data analisis UMKM. Coba muat ulang.';
+        retryBtn.classList.remove('hidden');
+      }
+    }
+
+    // Event Listeners
+    [selKec, selKlaster, selKategori, selHarga].forEach((el) => {
+      el.addEventListener('change', loadAnalysis);
+    });
+
+    document.getElementById('btnResetFilters').addEventListener('click', () => {
+      syncKTSelect(selKec, '');
+      syncKTSelect(selKlaster, '');
+      syncKTSelect(selKategori, '');
+      syncKTSelect(selHarga, '');
+      tableSearch.value = '';
+      map.closePopup();
+      loadAnalysis();
+    });
+
+    document.getElementById('btnResetMapZoom').addEventListener('click', () => {
+      map.closePopup();
+      fitMapToSelection();
+    });
+
+    document.getElementById('toggleChoropleth').addEventListener('change', (e) => {
+      if (!polygonLayer) return;
+      if (e.target.checked) {
+        polygonLayer.addTo(map);
+        polygonLayer.bringToBack();
+      } else {
+        map.removeLayer(polygonLayer);
+      }
+    });
+
+    if (polyModeEl) {
+      polyModeEl.addEventListener('change', () => {
+        updateUmkmPolyLegend();
+        if (polygonLayer) polygonLayer.setStyle(getChoroplethStyle);
+      });
+    }
+
+    document.getElementById('toggleUmkmPins').addEventListener('change', (e) => {
+      if (e.target.checked) {
+        umkmPinLayer.addTo(map);
+      } else {
+        map.removeLayer(umkmPinLayer);
+      }
+    });
+
+    tableSearch.addEventListener('input', () => {
+      currentPage = 1;
+      renderTable();
+    });
+
+    pageSizeEl.addEventListener('change', () => {
+      pageSize = Number(pageSizeEl.value) || 10;
+      currentPage = 1;
+      renderTable();
+    });
+
+    document.querySelectorAll('.sort-umkm-col').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.sort;
+        if (sortKey === key) {
+          sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          sortKey = key;
+          sortDir = key === 'rating' ? 'desc' : 'asc';
+        }
+        currentPage = 1;
+        renderTable();
+      });
+    });
+
+    document.getElementById('umkmTableBody').addEventListener('click', (ev) => {
+      const focusBtn = ev.target.closest('.focus-umkm-btn');
+      if (focusBtn) {
+        const m = markerById[Number(focusBtn.dataset.id)];
+        if (m) {
+          if (!map.hasLayer(umkmPinLayer)) {
+            document.getElementById('toggleUmkmPins').checked = true;
+            umkmPinLayer.addTo(map);
+          }
+          map.flyTo(m.getLatLng(), 16, { duration: 0.55 });
+          m.openPopup();
+          document.getElementById('umkmMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+      }
+      const editBtn = ev.target.closest('.edit-umkm-btn');
+      if (editBtn) {
+        const item = itemById[Number(editBtn.dataset.id)];
+        if (item) openCrudModal('edit', item);
+        return;
+      }
+      const delBtn = ev.target.closest('.delete-umkm-btn');
+      if (delBtn) {
+        const item = itemById[Number(delBtn.dataset.id)];
+        if (item) openDeleteModal(item);
+      }
+    });
+
+    // Delegate Edit / Delete buttons rendered inside Leaflet Map Popups
+    document.getElementById('umkmMap').addEventListener('click', (ev) => {
+      const editBtn = ev.target.closest('.popup-edit-umkm');
+      if (editBtn) {
+        const item = itemById[Number(editBtn.dataset.id)];
+        if (item) {
+          map.closePopup();
+          openCrudModal('edit', item);
+        }
+        return;
+      }
+      const delBtn = ev.target.closest('.popup-delete-umkm');
+      if (delBtn) {
+        const item = itemById[Number(delBtn.dataset.id)];
+        if (item) {
+          map.closePopup();
+          openDeleteModal(item);
+        }
+      }
+    });
+
+    // =========================================================================
+    // 5. In-Dashboard CRUD (Create, Edit, Delete + Interactive Mini-Map Picker)
+    // =========================================================================
+    const crudModalEl = document.getElementById('umkmCrudModal');
+    const deleteModalEl = document.getElementById('umkmDeleteModal');
+    const crudForm = document.getElementById('umkmCrudForm');
+    const crudFormError = document.getElementById('crudFormError');
+    const deleteFormError = document.getElementById('deleteFormError');
+    const feedbackBanner = document.getElementById('crudFeedbackBanner');
+    const feedbackText = document.getElementById('crudFeedbackText');
+
+    const inpId = document.getElementById('crudUmkmId');
+    const inpNama = document.getElementById('crudNama');
+    const inpKat = document.getElementById('crudKategori');
+    const inpKatBaruWrap = document.getElementById('crudKategoriBaruWrap');
+    const inpKatBaru = document.getElementById('crudKategoriBaru');
+    const inpKec = document.getElementById('crudKecamatan');
+    const inpRating = document.getElementById('crudRating');
+    const inpReview = document.getElementById('crudReview');
+    const inpHarga = document.getElementById('crudHarga');
+    const inpJalan = document.getElementById('crudJalan');
+    const inpLat = document.getElementById('crudLat');
+    const inpLng = document.getElementById('crudLng');
+    const postgisHint = document.getElementById('crudPostgisHint');
+    const btnSubmit = document.getElementById('btnSubmitUmkm');
+    const btnSubmitLabel = document.getElementById('btnSubmitUmkmLabel');
+
+    let pickerMap = null;
+    let pickerMarker = null;
+    let pickerPolyLayer = null;
+    let pendingDeleteItem = null;
+
+    function getCsrfToken() {
+      const hidden = crudForm.querySelector('input[name="csrfmiddlewaretoken"]');
+      if (hidden && hidden.value) return hidden.value;
+      const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+
+    function showModal(el) {
+      if (window.KTModal) {
+        const inst = window.KTModal.getOrCreateInstance(el);
+        if (inst) {
+          inst.show();
+          return;
+        }
+      }
+      el.classList.add('open');
+      el.style.display = 'block';
+    }
+
+    function hideModal(el) {
+      if (window.KTModal) {
+        const inst = window.KTModal.getInstance(el);
+        if (inst) {
+          inst.hide();
+          return;
+        }
+      }
+      el.classList.remove('open');
+      el.style.display = '';
+    }
+
+    function showFeedback(message) {
+      feedbackText.textContent = message;
+      feedbackBanner.classList.remove('hidden');
+    }
+
+    document.getElementById('btnCloseCrudFeedback').addEventListener('click', () => {
+      feedbackBanner.classList.add('hidden');
+    });
+
+    function refreshCategoryOptions(kategoris) {
+      // Update modal dropdown
+      const currentModalVal = inpKat.value;
+      inpKat.innerHTML =
+        kategoris
+          .map((k) => `<option value="${k.id}">${escapeHtml(k.nama)}</option>`)
+          .join('') + '<option value="__new__">+ Tambah Kategori Baru...</option>';
+      if (currentModalVal && [...inpKat.options].some((o) => o.value === currentModalVal)) {
+        inpKat.value = currentModalVal;
+      }
+
+      // Update filter dropdown
+      const currentFilterVal = selKategori.value;
+      selKategori.innerHTML =
+        '<option value="">Semua Kategori</option>' +
+        kategoris
+          .map((k) => `<option value="${k.id}">${escapeHtml(k.nama)} (${k.total})</option>`)
+          .join('');
+      syncKTSelect(selKategori, currentFilterVal);
+    }
+
+    function refreshKecamatanOptions(totalsMap) {
+      const currentVal = selKec.value;
+      Array.from(selKec.options).forEach((opt) => {
+        if (!opt.value) return;
+        const baseName = opt.textContent.replace(/\s*\(\d+\)\s*$/, '').trim();
+        const cnt = totalsMap[opt.value] ?? 0;
+        opt.textContent = `${baseName} (${cnt})`;
+      });
+      syncKTSelect(selKec, currentVal);
+    }
+
+    async function detectKecamatanFromCoords(lat, lng) {
+      try {
+        const res = await fetch(`${detectUrl}?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.found) {
+          inpKec.value = String(data.id);
+          postgisHint.textContent = `Terdeteksi PostGIS: KEC. ${data.name}`;
+        } else {
+          postgisHint.textContent = 'Titik di luar poligon Depok (pilih lokasi di dalam garis batas)';
+        }
+      } catch (e) {
+        // Ignore network transient errors during drag
+      }
+    }
+
+    function ensurePickerMap(lat, lng) {
+      if (!pickerMap) {
+        pickerMap = L.map('crudPickerMap', { zoomControl: true }).setView([lat, lng], 13);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          className: 'webgis-osm-tile',
+          attribution: '&copy; OSM',
+        }).addTo(pickerMap);
+
+        if (cachedGeojson) {
+          pickerPolyLayer = L.geoJSON(cachedGeojson, {
+            style: { color: '#1b4332', weight: 1.4, fillColor: '#1b4332', fillOpacity: 0.08 },
+          }).addTo(pickerMap);
+        }
+
+        pickerMarker = L.marker([lat, lng], {
+          draggable: true,
+          icon: window.WebGISTheme.createPinIcon('origin'),
+        }).addTo(pickerMap);
+
+        const onPinMoved = (pos) => {
+          const rLat = Number(pos.lat.toFixed(6));
+          const rLng = Number(pos.lng.toFixed(6));
+          inpLat.value = rLat;
+          inpLng.value = rLng;
+          detectKecamatanFromCoords(rLat, rLng);
+        };
+
+        pickerMarker.on('dragend', () => onPinMoved(pickerMarker.getLatLng()));
+        pickerMap.on('click', (e) => {
+          pickerMarker.setLatLng(e.latlng);
+          onPinMoved(e.latlng);
+        });
+      } else {
+        if (!pickerPolyLayer && cachedGeojson) {
+          pickerPolyLayer = L.geoJSON(cachedGeojson, {
+            style: { color: '#1b4332', weight: 1.4, fillColor: '#1b4332', fillOpacity: 0.08 },
+          }).addTo(pickerMap);
+        }
+        pickerMarker.setLatLng([lat, lng]);
+        pickerMap.setView([lat, lng], 14);
+      }
+
+      setTimeout(() => {
+        if (pickerMap) pickerMap.invalidateSize();
+      }, 220);
+    }
+
+    inpKat.addEventListener('change', () => {
+      const isNew = inpKat.value === '__new__';
+      inpKatBaruWrap.classList.toggle('hidden', !isNew);
+      if (isNew) inpKatBaru.focus();
+    });
+
+    [inpLat, inpLng].forEach((el) => {
+      el.addEventListener('change', () => {
+        const lat = parseFloat(inpLat.value);
+        const lng = parseFloat(inpLng.value);
+        if (!Number.isNaN(lat) && !Number.isNaN(lng) && pickerMap && pickerMarker) {
+          pickerMarker.setLatLng([lat, lng]);
+          pickerMap.panTo([lat, lng]);
+          detectKecamatanFromCoords(lat, lng);
+        }
+      });
+    });
+
+    function openCrudModal(mode, item) {
+      crudFormError.classList.add('hidden');
+      crudFormError.textContent = '';
+      inpKatBaruWrap.classList.add('hidden');
+      inpKatBaru.value = '';
+
+      if (mode === 'edit' && item) {
+        document.getElementById('umkmModalTitle').textContent = `Edit: ${item.nama}`;
+        btnSubmitLabel.textContent = 'Simpan Perubahan';
+        inpId.value = String(item.id);
+        inpNama.value = item.nama;
+        inpKat.value = String(item.kategori_id);
+        inpKec.value = String(item.kecamatan_id);
+        inpRating.value = item.rating ?? 4.7;
+        inpReview.value = item.jml_review ?? 0;
+        inpHarga.value = String(item.kategori_harga ?? 3);
+        inpJalan.value = String(item.lokasi_jalan ?? 3);
+        inpLat.value = item.latitude;
+        inpLng.value = item.longitude;
+        postgisHint.textContent = `Lokasi saat ini di KEC. ${item.kecamatan} (klik peta untuk memindahkan)`;
+        showModal(crudModalEl);
+        ensurePickerMap(item.latitude, item.longitude);
+      } else {
+        document.getElementById('umkmModalTitle').textContent = 'Tambah Coffee Shop Depok';
+        btnSubmitLabel.textContent = 'Simpan Data';
+        inpId.value = '';
+        inpNama.value = '';
+        if (inpKat.options.length > 0) inpKat.selectedIndex = 0;
+        inpRating.value = '4.7';
+        inpReview.value = '100';
+        inpHarga.value = '3';
+        inpJalan.value = '3';
+        const defLat = -6.395;
+        const defLng = 106.822;
+        inpLat.value = defLat.toFixed(6);
+        inpLng.value = defLng.toFixed(6);
+        postgisHint.textContent = 'Klik peta untuk mengisi koordinat & mendeteksi kecamatan';
+        showModal(crudModalEl);
+        ensurePickerMap(defLat, defLng);
+        detectKecamatanFromCoords(defLat, defLng);
+      }
+      setTimeout(() => inpNama.focus(), 180);
+    }
+
+    function openDeleteModal(item) {
+      pendingDeleteItem = item;
+      deleteFormError.classList.add('hidden');
+      deleteFormError.textContent = '';
+      document.getElementById('deleteUmkmName').textContent = item.nama;
+      document.getElementById('deleteUmkmMeta').textContent =
+        `${item.kategori} · KEC. ${item.kecamatan} · Rating ${item.rating} (${item.jml_review} ulasan) · Klaster ${item.klaster}`;
+      showModal(deleteModalEl);
+    }
+
+    document.getElementById('btnOpenCreateUmkm').addEventListener('click', () => openCrudModal('create'));
+
+    crudForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      crudFormError.classList.add('hidden');
+
+      const isEdit = Boolean(inpId.value);
+      const endpoint = isEdit ? `/dashboard/api/umkm/${inpId.value}/update/` : createUrl;
+      const body = {
+        nama: inpNama.value.trim(),
+        kategori_umkm_id: inpKat.value === '__new__' ? '' : inpKat.value,
+        kategori_baru: inpKat.value === '__new__' ? inpKatBaru.value.trim() : '',
+        kecamatan_id: inpKec.value,
+        rating: inpRating.value,
+        jml_review: inpReview.value,
+        kategori_harga: inpHarga.value,
+        lokasi_jalan: inpJalan.value,
+        latitude: inpLat.value,
+        longitude: inpLng.value,
+      };
+
+      btnSubmit.disabled = true;
+      btnSubmitLabel.textContent = 'Menyimpan...';
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken(),
+          },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          crudFormError.textContent = data.error || 'Gagal menyimpan data UMKM.';
+          crudFormError.classList.remove('hidden');
+          return;
+        }
+        hideModal(crudModalEl);
+        showFeedback(data.message);
+        await loadAnalysis();
+      } catch (err) {
+        crudFormError.textContent = 'Terjadi gangguan koneksi saat menyimpan ke server.';
+        crudFormError.classList.remove('hidden');
+      } finally {
+        btnSubmit.disabled = false;
+        btnSubmitLabel.textContent = isEdit ? 'Simpan Perubahan' : 'Simpan Data';
+      }
+    });
+
+    document.getElementById('btnConfirmDeleteUmkm').addEventListener('click', async () => {
+      if (!pendingDeleteItem) return;
+      const btnDel = document.getElementById('btnConfirmDeleteUmkm');
+      deleteFormError.classList.add('hidden');
+      btnDel.disabled = true;
+      try {
+        const res = await fetch(`/dashboard/api/umkm/${pendingDeleteItem.id}/delete/`, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': getCsrfToken() },
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          deleteFormError.textContent = data.error || 'Gagal menghapus data UMKM.';
+          deleteFormError.classList.remove('hidden');
+          return;
+        }
+        hideModal(deleteModalEl);
+        showFeedback(data.message);
+        pendingDeleteItem = null;
+        await loadAnalysis();
+      } catch (err) {
+        deleteFormError.textContent = 'Terjadi gangguan koneksi saat menghapus data.';
+        deleteFormError.classList.remove('hidden');
+      } finally {
+        btnDel.disabled = false;
+      }
+    });
+
+    retryBtn.addEventListener('click', loadAnalysis);
+
+    window.addEventListener('webgis:theme-changed', () => {
+      if (polygonLayer) polygonLayer.setStyle(getChoroplethStyle);
+      if (lastData) renderCharts(lastData);
+    });
+
+    loadAnalysis();
+  })();
+</script>
+{% endblock %}

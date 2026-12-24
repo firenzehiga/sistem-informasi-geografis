@@ -1,26 +1,29 @@
 # 🌐 WebGIS dengan Python Web Django Framework
 
-Repositori ini memuat implementasi proyek **WebGIS (Web Geographic Information System)** berbasis framework **Django (MVT Architecture)** dan pustaka pemetaan client-side **Leaflet.js** untuk mata kuliah **Sistem Informasi Geografis (SIG) - Semester 7**, STT Terpadu Nurul Fikri.
+Repositori ini memuat implementasi proyek **WebGIS (Web Geographic Information System)** berbasis framework **Django (MVT Architecture)**, **GeoDjango + PostgreSQL/PostGIS**, **Leaflet.js**, **ApexCharts**, dan **Metronic v9.4.2 Demo 1** untuk mata kuliah **Sistem Informasi Geografis (SIG) - Semester 7**, STT Terpadu Nurul Fikri.
 
-Proyek ini mencakup materi praktikum **Pertemuan 10 (Dasar WebGIS & Integrasi API Gempa BMKG)** dan **Pertemuan 11 (Visualisasi Data Spasial GeoJSON & Peta Tematik Choropleth)**.
+Proyek ini mencakup seluruh materi praktikum (**Pertemuan 10–13**) hingga **Dashboard WebGIS Project 2** yang memadukan **Analisis UMKM Coffee Shop Depok (K-Means++ `k=3`)**, **Analisis Pemerataan & Uji Radius Faskes Kota Depok (66 faskes resmi Dinkes & SIRS Kemenkes)**, **Analisis Wilayah Indonesia Praktikum 13**, serta **CRUD langsung di dashboard**.
 
 ---
 
 ## 🚀 Fitur dan Modul Aplikasi
 
-Proyek ini dibangun secara modular menggunakan 1 Django Project (`webumkm`) dan 2 Django Apps (`petaindonesia` dan `gempabumi`):
+Proyek ini dibangun secara modular menggunakan 1 Django Project (`webumkm`) dan 3 Django Apps (`dashboard`, `petaindonesia`, dan `gempabumi`):
 
-| Endpoint URL | Modul / App | Materi Perkuliahan | Deskripsi Fitur & Fungsionalitas |
+| Endpoint URL | Modul / App | Materi / Peran | Deskripsi Fitur & Fungsionalitas |
 |:---|:---|:---|:---|
-| `/` | `petaindonesia` | Portal Utama WebGIS | **Landing Page Navigasi WebGIS**: Halaman beranda interaktif dengan pratinjau peta Leaflet langsung (4+ titik pintas), filter materi Pertemuan 10/11, pencarian modul *real-time*, ringkasan arsitektur Django MVT, dan tautan navigasi dua arah ke seluruh peta. |
+| `/` | `petaindonesia` | Portal Utama WebGIS | **Landing Page Editorial Atlas**: Beranda interaktif dengan statistik langsung dari PostGIS, pratinjau peta Nusantara & 11 poligon Kota Depok, serta navigasi ke Dashboard WebGIS dan arsip praktikum. |
+| `/dashboard/` | `dashboard` | Project 2 — Modul Wajib UMKM | **Dashboard Analisis UMKM Coffee Shop Depok (`190` kedai):** filter serempak (Kecamatan, Klaster K-Means, Franchise, Harga), KPI + **Intisari Temuan Dinamis**, peta choropleth 4 kelas / 11 wilayah + pin klaster, 2 grafik sinkron, tabel ber-pagination, **CRUD langsung di dashboard** (otomatis `ST_Contains` PostGIS & hitung ulang K-Means++), dan **Accordion Metodologi**. |
+| `/dashboard/faskes/` | `dashboard` | Project 2 — Topik Mandiri Faskes | **Dashboard Analisis Faskes Kota Depok (`66` faskes resmi: `28` RS & `38` Puskesmas):** filter Kecamatan, Jenis, Kelas (`A/B/C/FKTP`), BPJS, & 24 Jam; **Intisari Temuan Dinamis** (menyorot Cipayung & Limo tanpa RS); peta status wilayah + **Mode Uji Radius `1–8 km`** (Haversine + RS terdekat); grafik sinkron; tabel ber-pagination; **CRUD langsung di dashboard**; dan **Accordion Metodologi**. |
+| `/dashboard/wilayah/` | `dashboard` | Praktikum 13 | **Dashboard Analisis Wilayah Indonesia:** filter bertingkat Provinsi → Kabupaten/Kota (`34 / 514 / 7.071`), tombol pintas **`Fokus Kota Depok`**, 3 KPI dinamis, grafik Top 10 horizontal, peta marker bertingkat, tabel *Wilayah Induk* & *Ibu Kota Provinsi*, serta **Accordion Metodologi**. |
 | `/welcome/` | `petaindonesia` | Pertemuan 10 (Slide 9) | Endpoint verifikasi awal arsitektur MVT (*Model-View-Template*) dan perutean URL Django. |
-| `/petasatu/` | `petaindonesia` | Pertemuan 10 (Slide 10) | **Peta Dasar Indonesia**: Integrasi Leaflet.js v1.9.4, batas wilayah nusantara (*bounds*), kontrol pengalih layer (*OpenStreetMap* & *Esri Satellite*), marker DKI Jakarta, skala metrik, serta pendeteksi koordinat interaktif saat peta diklik. |
-| `/petadua/` | `petaindonesia` | Pertemuan 10 (Slide 11) | **Praktikum Mandiri 1 (Peta Jabodetabek)**: Pemetaan 5 kota metropolitan (Jakarta, Bogor, Depok, Tangerang, Bekasi) dengan *marker* berlabel permanen (*tooltip*), *featureGroup fitBounds*, dan **panel kontrol UI "Pilih kota"** dengan animasi kamera (*smooth flyTo*). |
-| `/petatiga/` | `petaindonesia` | Pertemuan 11 (Slide 6, 8, 9) | **Peta Geometri Dasar, GeoJSON & Provider Basemap (Depok)**: Gabungan latihan `L.marker`, `L.circle` (radius 500 m), `L.polygon`, *standalone popup*, serta pemuatan objek **GeoJSON Point** (*Kampus A & Kampus B STT-NF*) di area Depok / Lenteng Agung dengan 4 pilihan basemap provider (*OpenStreetMap*, *Esri WorldStreetMap*, *Esri WorldTopoMap*, & *Citra Satelit*). |
-| `/gempabumi/` | `gempabumi` | Pertemuan 10 (Slide 12) | **Praktikum Mandiri 2 (Monitoring Gempa Real-time BMKG)**: Menarik data 15 gempa terkini M 5.0+ dari API resmi BMKG secara *live* (dengan proteksi *offline fallback* otomatis), visualisasi *CircleMarker* berbasis kedalaman (Merah < 70 km, Kuning 70–300 km, Hijau > 300 km), ukuran radius proporsional magnitudo, legenda kartografi, serta bilah sisi (*sidebar*) interaktif dua arah. |
-| `/petaindonesia/provinsi/` | `petaindonesia` | Pertemuan 11 (Slide 11) | **Praktikum Terpandu (Peta 34 Provinsi Indonesia)**: Pemuatan data spasial koordinat `provinces.json` secara asinkron (`fetch`), sebaran 34 marker provinsi di nusantara, **kolom pencarian teks real-time** pada sidebar, serta **muat dinamis poligon GeoJSON (`province/*.geojson`) & zoom fokus** saat marker/sidebar provinsi diklik. *(Shortcut: `/provinsi/`)* |
-| `/petaindonesia/petani_jawa/` | `petaindonesia` | Pertemuan 11 (Slide 12-13) | **Praktikum Mandiri (Peta Tematik Choropleth Petani Jawa)**: Integrasi 6 berkas poligon GeoJSON Jawa (`31.geojson` s/d `36.geojson`) dengan data statistik pertanian BPS 2024 (`petani_jawa.json`). Dilengkapi **filter 5 metrik pewarnaan dinamis** (Kepadatan Penduduk, Jumlah Petani, Luas Panen Padi, Populasi, Luas Wilayah), kartu info statistik interaktif (*hover/click*), serta legenda adaptif. *(Shortcut: `/petani_jawa/`)* |
-| `/admin/` | `petaindonesia` | Pertemuan 12+ (PostgreSQL & GeoDjango) | **Panel CRUD & Spasial PostGIS (`dbwebgis`)**: Koneksi GeoDjango PostGIS (`psycopg2-binary` + GDAL/GEOS), manajemen **34 Provinsi** (`PointField` & `MultiPolygonField` + `GISModelAdmin`), **514 Kabupaten/Kota**, **7.071 Kecamatan**, serta **Kategori UMKM (`kategori_umkm`) & Data UMKM (`umkm`)** lengkap dengan relasi *ForeignKey*, widget peta OpenLayers, filter kategori/klaster, dan *autocomplete* wilayah. |
+| `/petasatu/` | `petaindonesia` | Pertemuan 10 (Slide 10) | **Peta Dasar Indonesia**: Integrasi Leaflet.js, batas wilayah nusantara, switcher OSM & Esri Satellite, marker DKI Jakarta, dan pendeteksi koordinat klik. |
+| `/petadua/` | `petaindonesia` | Pertemuan 10 (Slide 11) | **Praktikum Mandiri 1 (Peta Jabodetabek)**: Pemetaan 5 kota metropolitan dengan panel kontrol *Pilih Kota* dan animasi `flyTo`. |
+| `/petatiga/` | `petaindonesia` | Pertemuan 11 (Slide 6, 8, 9) | **Peta Geometri Dasar, GeoJSON & Provider Basemap (Depok)**: Latihan `L.marker`, `L.circle`, `L.polygon`, GeoJSON Kampus STT-NF, dan 4 basemap provider. |
+| `/gempabumi/` | `gempabumi` | Pertemuan 10 (Slide 12) | **Praktikum Mandiri 2 (Monitoring Gempa Real-time BMKG)**: API resmi BMKG + *offline fallback*, *CircleMarker* berbasis kedalaman & magnitudo, serta sidebar dua arah. |
+| `/petaindonesia/provinsi/` | `petaindonesia` | Pertemuan 11 (Slide 11) | **Peta 34 Provinsi Indonesia**: Pemuatan `provinces.json`, pencarian real-time, dan muat dinamis poligon GeoJSON per provinsi. *(Shortcut: `/provinsi/`)* |
+| `/petaindonesia/petani_jawa/` | `petaindonesia` | Pertemuan 11 (Slide 12-13) | **Peta Tematik Choropleth Petani Jawa**: 6 poligon provinsi Jawa + data BPS 2024 dengan 5 metrik pewarnaan dinamis. *(Shortcut: `/petani_jawa/`)* |
+| `/admin/` | `petaindonesia` | PostgreSQL & GeoDjango Admin | **Panel Admin PostGIS (`dbwebgis`)**: Manajemen `Provinsi` (`34`), `Kabkota` (`514`), `Kecamatan` (`7.071`, 11 poligon Depok), `KategoriUmkm` (`12`), `Umkm` (`190`), `JenisFaskes` (`3`), dan `Faskes` (`66`). |
 
 ---
 
@@ -112,25 +115,28 @@ Buat database `dbwebgis` di PostgreSQL (aktifkan ekstensi `CREATE EXTENSION post
 cd webumkm
 python manage.py migrate
 python manage.py populate_provinsi_geom --with-lokasi
+python manage.py populate_kecamatan_geom --wilayah depok
+python manage.py import_umkm_depok
+python manage.py import_faskes_depok
 python manage.py createsuperuser
 python manage.py runserver
 ```
 
 Akses aplikasi pada peramban melalui URL:
-- **Portal Landing Page Utama**: [http://localhost:8000/](http://localhost:8000/)
-- **Peta Dasar Indonesia (Pertemuan 10)**: [http://localhost:8000/petasatu/](http://localhost:8000/petasatu/)
-- **Peta Interaktif Jabodetabek (Pertemuan 10)**: [http://localhost:8000/petadua/](http://localhost:8000/petadua/)
-- **Peta Geometri, GeoJSON STT-NF & Provider Basemap Depok (Pertemuan 11)**: [http://localhost:8000/petatiga/](http://localhost:8000/petatiga/)
-- **Monitoring Gempa Real-time BMKG (Pertemuan 10)**: [http://localhost:8000/gempabumi/](http://localhost:8000/gempabumi/)
-- **Peta 34 Provinsi Indonesia (Pertemuan 11)**: [http://localhost:8000/petaindonesia/provinsi/](http://localhost:8000/petaindonesia/provinsi/)
-- **Peta Tematik Choropleth Petani Jawa (Pertemuan 11)**: [http://localhost:8000/petaindonesia/petani_jawa/](http://localhost:8000/petaindonesia/petani_jawa/)
+- **Portal Beranda Utama**: [http://localhost:8000/](http://localhost:8000/)
+- **Dashboard WebGIS — UMKM Coffee Shop Depok (K-Means & CRUD)**: [http://localhost:8000/dashboard/](http://localhost:8000/dashboard/)
+- **Dashboard WebGIS — Faskes Kota Depok (66 Faskes Resmi, Uji Radius & CRUD)**: [http://localhost:8000/dashboard/faskes/](http://localhost:8000/dashboard/faskes/)
+- **Dashboard WebGIS — Analisis Wilayah Indonesia (Praktikum 13)**: [http://localhost:8000/dashboard/wilayah/](http://localhost:8000/dashboard/wilayah/)
+- **Arsip Peta Praktikum 10 & 11**: `/petasatu/`, `/petadua/`, `/petatiga/`, `/gempabumi/`, `/petaindonesia/provinsi/`, `/petaindonesia/petani_jawa/`
 
 ---
 
 ## 🙏 Kredit & Sumber Data
-- **Data Spasial Batas Wilayah (GeoJSON)**: Menggunakan data batas wilayah administratif Indonesia yang disediakan oleh [Yusuf Syaifudin (@yusufsyaifudin/wilayah-indonesia)](https://github.com/yusufsyaifudin/wilayah-indonesia).
-- **Data Gempa Bumi Real-time**: Badan Meteorologi, Klimatologi, dan Geofisika (BMKG) Republik Indonesia.
-- **Data Statistik Pertanian**: Badan Pusat Statistik (BPS) Republik Indonesia.
+- **Data Spasial Batas Wilayah Provinsi (GeoJSON)**: [Yusuf Syaifudin (@yusufsyaifudin/wilayah-indonesia)](https://github.com/yusufsyaifudin/wilayah-indonesia).
+- **Poligon 11 Kecamatan Kota Depok (Dissolve Kelurahan)**: [JfrAziz/indonesia-district](https://github.com/JfrAziz/indonesia-district).
+- **Data Fasilitas Kesehatan Kota Depok (66 Faskes Resmi)**: Dinas Kesehatan Kota Depok (`dinkes.depok.go.id`) & SIRS Online Kementerian Kesehatan RI (`sirs.kemkes.go.id`).
+- **Data UMKM Coffee Shop Kota Depok**: Survei kolaboratif kelas SIG STT-NF (Google Maps, 239 baris mentah → 190 titik valid Depok).
+- **Data Gempa Bumi & Statistik Pertanian**: BMKG & BPS Republik Indonesia.
 
 ---
 

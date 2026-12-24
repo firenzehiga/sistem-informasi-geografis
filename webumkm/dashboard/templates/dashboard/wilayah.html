@@ -1,0 +1,508 @@
+{% extends 'dashboard/base.html' %}
+
+{% block page_actions %}
+<button class="kt-btn kt-btn-sm kt-btn-outline" id="btnJumpDepokP13" type="button">
+  <i aria-hidden="true" class="ki-filled ki-geolocation text-sm"></i>
+  Fokus Kota Depok
+</button>
+<a class="kt-btn kt-btn-sm kt-btn-outline" href="{% url 'dashboard:api_analisis' %}" target="_blank" rel="noopener">
+  <i aria-hidden="true" class="ki-filled ki-code text-sm"></i>
+  API JSON P13
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid gap-5 lg:gap-7.5" id="p13DashboardApp"
+     data-api-url="{% url 'dashboard:api_analisis' %}"
+     data-kabkota-url="{% url 'dashboard:api_kabkota' %}">
+
+  <!-- 1. Cascading Filter Wilayah (Praktikum 13: Provinsi -> Kabupaten/Kota) -->
+  <div class="kt-card">
+    <div class="kt-card-content p-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-end">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-medium text-secondary-foreground" for="provinceFilter">Provinsi</label>
+          <select class="webgis-native-select" id="provinceFilter">
+            <option value="">Seluruh Indonesia</option>
+            {% for province in provinces %}
+            <option value="{{ province.id }}">{{ province.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-medium text-secondary-foreground" for="regencyFilter">Kabupaten/Kota</label>
+          <select class="webgis-native-select" disabled id="regencyFilter">
+            <option value="">Semua Kabupaten/Kota</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button class="kt-btn kt-btn-sm kt-btn-outline w-full justify-center" id="btnResetP13" type="button">
+            <i aria-hidden="true" class="ki-filled ki-arrows-circle text-xs"></i>
+            Reset ke Seluruh Indonesia
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Tiga KPI Ringkasan Wilayah Dinamis (Praktikum 13) -->
+  <div class="kt-card">
+    <div class="kt-card-content p-5 grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-medium text-secondary-foreground">Total Provinsi</span>
+        <span class="text-3xl font-semibold text-mono webgis-mono" id="totalProvinsi">{{ stats.total_provinsi }}</span>
+      </div>
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-medium text-secondary-foreground">Total Kabupaten/Kota</span>
+        <span class="text-3xl font-semibold text-mono webgis-mono" id="totalKabkota">{{ stats.total_kabkota }}</span>
+      </div>
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-medium text-secondary-foreground">Total Kecamatan</span>
+        <span class="text-3xl font-semibold text-mono webgis-mono" id="totalKecamatan">{{ stats.total_kecamatan }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2B. Konteks Analisis Hierarki Wilayah (Otomatis Mengikuti Level Filter) -->
+  <div class="kt-card">
+    <div class="kt-card-content p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-col gap-0.5">
+        <span class="text-xs font-semibold uppercase text-primary" id="p13ContextTag">Skala Nasional (Praktikum 13)</span>
+        <span class="text-sm font-semibold text-mono" id="p13ContextHeadline">Hierarki 34 Provinsi, 514 Kabupaten/Kota, dan 7.071 Kecamatan Indonesia</span>
+        <p class="text-xs text-secondary-foreground" id="p13ContextDetail">
+          Gunakan filter Provinsi lalu Kabupaten/Kota (atau klik tombol Fokus Kota Depok di atas) untuk menelusuri struktur wilayah hingga 11 kecamatan studi kasus Depok.
+        </p>
+      </div>
+      <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary shrink-0">Tabel provinces · regencies · districts</span>
+    </div>
+  </div>
+
+  <!-- 3. Grafik Batang Horizontal Top 10 & Peta Persebaran Sejajar (Praktikum 13) -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-7.5 items-stretch">
+    <div class="kt-card h-full flex flex-col">
+      <div class="kt-card-header">
+        <h2 class="kt-card-title" id="p13ChartTitle">10 Provinsi dengan Kabupaten/Kota Terbanyak</h2>
+        <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary shrink-0">Top 10</span>
+      </div>
+      <div class="kt-card-content p-5 grow">
+        <div id="p13AnalysisChart" style="min-height: 390px;"></div>
+      </div>
+    </div>
+
+    <div class="kt-card h-full flex flex-col">
+      <div class="kt-card-header">
+        <h2 class="kt-card-title">Peta Persebaran Wilayah</h2>
+        <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-primary shrink-0" id="p13LevelBadge">Level: Provinsi</span>
+      </div>
+      <div class="kt-card-content p-0 relative grow">
+        <div aria-live="polite" class="flex items-center justify-between gap-3 px-4 py-2 text-xs bg-accent/60 border-b border-border text-foreground" id="p13StatusBanner" role="status">
+          <span id="p13StatusText">Memuat data analisis wilayah Indonesia...</span>
+          <button class="kt-btn kt-btn-sm kt-btn-outline hidden" id="btnRetryP13" type="button">Muat Ulang</button>
+        </div>
+        <div aria-label="Peta persebaran wilayah Indonesia" class="w-full" id="p13Map" style="height: 410px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Tabel Data Wilayah + Wilayah Induk & Ibu Kota Provinsi (Praktikum 13) -->
+  <div class="kt-card kt-card-grid min-w-full">
+    <div class="kt-card-header flex-wrap gap-3">
+      <div class="flex flex-col gap-0.5">
+        <h2 class="kt-card-title">Data Wilayah Administratif</h2>
+        <span class="text-xs text-secondary-foreground" id="p13TableInfo">Memuat baris data...</span>
+      </div>
+      <div class="kt-input max-w-56">
+        <i aria-hidden="true" class="ki-filled ki-magnifier"></i>
+        <input aria-label="Cari wilayah pada tabel" id="p13TableSearch" placeholder="Cari nama atau ibu kota..." type="text" />
+      </div>
+    </div>
+    <div class="kt-card-table">
+      <div class="kt-scrollable-x-auto">
+        <table class="kt-table kt-table-border align-middle">
+          <thead>
+            <tr>
+              <th class="w-[125px]">ID</th>
+              <th>NAMA WILAYAH</th>
+              <th>WILAYAH INDUK</th>
+              <th>IBU KOTA PROVINSI</th>
+              <th>PROVINSI</th>
+            </tr>
+          </thead>
+          <tbody id="wilayahTableBody">
+            <tr>
+              <td class="py-10 text-center text-secondary-foreground text-sm" colspan="5">Memuat data wilayah...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- Native Metronic DataTable Pagination Footer -->
+      <div class="kt-card-footer justify-center md:justify-between flex-col md:flex-row gap-4 text-secondary-foreground text-xs font-medium">
+        <div class="flex items-center gap-2 order-2 md:order-1">
+          <span>Tampilkan</span>
+          <select aria-label="Jumlah baris wilayah per halaman" class="webgis-native-select" id="p13PageSize" style="width: 72px; height: 30px;">
+            <option value="5">5</option>
+            <option selected value="10">10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+          </select>
+          <span>per halaman</span>
+        </div>
+        <div class="flex items-center gap-4 order-1 md:order-2">
+          <span class="webgis-mono" id="p13PageInfo">0 dari 0</span>
+          <div class="kt-datatable-pagination" id="p13Pagination"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Metodologi Wilayah Indonesia (Metronic Native Accordion) -->
+  <div class="kt-card" id="metodologiWilayahSection">
+    <div class="kt-card-header flex-wrap gap-3 py-3.5">
+      <div class="flex flex-col gap-0.5">
+        <h2 class="kt-card-title">Metodologi &amp; Struktur Data Wilayah (Praktikum 13)</h2>
+        <span class="text-xs text-secondary-foreground">Klik judul untuk melihat relasi tabel PostgreSQL/PostGIS dan cara kerja filter bertingkat</span>
+      </div>
+      <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary">34 Prov · 514 Kab/Kota · 7.071 Kec</span>
+    </div>
+    <div class="kt-card-content px-5 py-1">
+      <div class="kt-accordion" data-webgis-accordion="true">
+        <div class="kt-accordion-item" data-kt-accordion-item="true">
+          <button class="kt-accordion-toggle" data-kt-accordion-toggle="#p13Acc1" type="button">
+            <span class="kt-accordion-title text-sm">1. Relasi 3 Tabel Administratif &amp; Geometri PostGIS</span>
+            <span class="kt-accordion-indicator">
+              <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
+              <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
+            </span>
+          </button>
+          <div class="kt-accordion-content hidden" id="p13Acc1">
+            <div class="kt-accordion-wrapper text-xs text-secondary-foreground" style="line-height: 1.6;">
+              Basis data wilayah tersusun secara relasional: <code>provinces</code> (34 baris + poligon PostGIS) &rarr; <code>regencies</code> (514 baris, FK <code>province_id</code>) &rarr; <code>districts</code> (7.071 baris, FK <code>regency_id</code>, dilengkapi 11 poligon kecamatan Kota Depok). Nama ibu kota provinsi dipetakan melalui <code>dashboard/ibu_kota.py</code>.
+            </div>
+          </div>
+        </div>
+
+        <div class="kt-accordion-item" data-kt-accordion-item="true">
+          <button class="kt-accordion-toggle" data-kt-accordion-toggle="#p13Acc2" type="button">
+            <span class="kt-accordion-title text-sm">2. Alur Filter Bertingkat &amp; Endpoint JSON Tanpa Reload</span>
+            <span class="kt-accordion-indicator">
+              <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
+              <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
+            </span>
+          </button>
+          <div class="kt-accordion-content hidden" id="p13Acc2">
+            <div class="kt-accordion-wrapper text-xs text-secondary-foreground" style="line-height: 1.6;">
+              Saat pengguna memilih Provinsi, frontend memanggil <code>GET /dashboard/api/kabkota/</code> untuk mengisi dropdown Kabupaten/Kota, lalu memanggil <code>GET /dashboard/api/analisis/</code> yang mengembalikan KPI, grafik batang horizontal Top 10, daftar titik marker peta, serta isi tabel secara serempak.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const app = document.getElementById('p13DashboardApp');
+    const apiUrl = app.dataset.apiUrl;
+    const kabkotaUrl = app.dataset.kabkotaUrl;
+
+    const provinceFilter = document.getElementById('provinceFilter');
+    const regencyFilter = document.getElementById('regencyFilter');
+    const searchInput = document.getElementById('p13TableSearch');
+    const statusBanner = document.getElementById('p13StatusBanner');
+    const statusText = document.getElementById('p13StatusText');
+    const retryBtn = document.getElementById('btnRetryP13');
+
+    const map = L.map('p13Map').setView([-2.5, 118], 5);
+    window.WebGISTheme.bindMap(map);
+    const markerLayer = L.layerGroup().addTo(map);
+    const pinIcon = window.WebGISTheme.createPinIcon('district');
+
+    let p13Chart = null;
+    let lastPayload = null;
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;',
+      }[char]));
+    }
+
+    function renderChart(chartData) {
+      document.getElementById('p13ChartTitle').textContent = chartData.title;
+      const pal = window.WebGISTheme.chartPalette();
+      if (p13Chart) p13Chart.destroy();
+      const el = document.getElementById('p13AnalysisChart');
+      el.innerHTML = '';
+
+      p13Chart = new ApexCharts(el, {
+        chart: {
+          type: 'bar',
+          height: 390,
+          toolbar: { show: false },
+          foreColor: pal.foreColor,
+          background: 'transparent',
+        },
+        series: [{ name: 'Jumlah wilayah', data: chartData.values }],
+        xaxis: {
+          categories: chartData.labels,
+          labels: { formatter: (v) => Math.round(v) },
+        },
+        yaxis: {
+          labels: { maxWidth: 150, style: { fontSize: '11px' } },
+        },
+        plotOptions: {
+          bar: { horizontal: true, borderRadius: 4, barHeight: '62%' },
+        },
+        colors: [pal.primary],
+        grid: { borderColor: pal.gridBorder, strokeDashArray: 4 },
+        dataLabels: { enabled: true, style: { fontSize: '11px' } },
+        tooltip: { theme: pal.tooltipTheme },
+      });
+      p13Chart.render();
+    }
+
+    function renderMap(points, level) {
+      markerLayer.clearLayers();
+      const bounds = [];
+      const levelNames = {
+        provinsi: 'Level: Provinsi',
+        kabupaten_kota: 'Level: Kabupaten/Kota',
+        kecamatan: 'Level: Kecamatan',
+      };
+      document.getElementById('p13LevelBadge').textContent = levelNames[level] || level;
+
+      points.forEach((p) => {
+        const lat = Number(p.latitude);
+        const lng = Number(p.longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+        L.marker([lat, lng], { icon: pinIcon })
+          .bindPopup(`<strong>${escapeHtml(p.name)}</strong><br/>ID: ${p.id}`)
+          .addTo(markerLayer);
+        bounds.push([lat, lng]);
+      });
+
+      if (bounds.length > 0) {
+        map.fitBounds(bounds, { padding: [24, 24], maxZoom: 11 });
+      } else {
+        map.setView([-2.5, 118], 5);
+      }
+      setTimeout(() => map.invalidateSize(), 120);
+    }
+
+    let p13Page = 1;
+    let p13PageSize = 10;
+    const p13PageSizeEl = document.getElementById('p13PageSize');
+    const p13PageInfoEl = document.getElementById('p13PageInfo');
+    const p13PaginationEl = document.getElementById('p13Pagination');
+
+    function renderP13Pagination(page, totalPages) {
+      if (totalPages <= 1) {
+        p13PaginationEl.innerHTML = '';
+        return;
+      }
+      const pages = [];
+      const addP = (p) => { if (!pages.includes(p) && p >= 1 && p <= totalPages) pages.push(p); };
+      addP(1);
+      for (let p = Math.max(2, page - 1); p <= Math.min(totalPages - 1, page + 1); p++) addP(p);
+      addP(totalPages);
+
+      let html = `<button type="button" class="kt-datatable-pagination-button kt-datatable-pagination-prev" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="Halaman sebelumnya">&lsaquo;</button>`;
+      let prev = 0;
+      pages.forEach((p) => {
+        if (prev && p - prev > 1) html += `<span class="kt-datatable-pagination-button" aria-hidden="true">...</span>`;
+        html += `<button type="button" class="kt-datatable-pagination-button ${p === page ? 'active' : ''}" data-page="${p}">${p}</button>`;
+        prev = p;
+      });
+      html += `<button type="button" class="kt-datatable-pagination-button kt-datatable-pagination-next" data-page="${page + 1}" ${page >= totalPages ? 'disabled' : ''} aria-label="Halaman berikutnya">&rsaquo;</button>`;
+      p13PaginationEl.innerHTML = html;
+
+      p13PaginationEl.querySelectorAll('button[data-page]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = Number(btn.dataset.page);
+          if (target >= 1 && target <= totalPages) {
+            p13Page = target;
+            renderTable();
+          }
+        });
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('wilayahTableBody');
+      if (!lastPayload) return;
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = lastPayload.rows.filter((r) => {
+        if (!q) return true;
+        return (
+          String(r.id).includes(q) ||
+          r.name.toLowerCase().includes(q) ||
+          r.parent.toLowerCase().includes(q) ||
+          r.capital.toLowerCase().includes(q) ||
+          r.province.toLowerCase().includes(q)
+        );
+      });
+
+      const totalRows = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(totalRows / p13PageSize));
+      if (p13Page > totalPages) p13Page = totalPages;
+      const start = (p13Page - 1) * p13PageSize;
+      const slice = filtered.slice(start, start + p13PageSize);
+
+      document.getElementById('p13TableInfo').textContent = `Total ${totalRows} baris wilayah`;
+      p13PageInfoEl.textContent = `${totalRows === 0 ? 0 : start + 1}-${Math.min(start + slice.length, totalRows)} dari ${totalRows}`;
+      renderP13Pagination(p13Page, totalPages);
+
+      if (slice.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-10 text-center text-secondary-foreground text-sm">Tidak ada data wilayah yang cocok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = slice
+        .map(
+          (row) => `
+          <tr>
+            <td class="webgis-mono text-xs text-secondary-foreground">${escapeHtml(row.id)}</td>
+            <td class="font-medium text-sm text-mono">${escapeHtml(row.name)}</td>
+            <td class="text-xs text-foreground">${escapeHtml(row.parent)}</td>
+            <td class="text-xs font-medium text-primary">${escapeHtml(row.capital)}</td>
+            <td class="text-xs text-secondary-foreground">${escapeHtml(row.province)}</td>
+          </tr>`
+        )
+        .join('');
+    }
+
+    async function loadDashboard() {
+      statusBanner.classList.remove('hidden');
+      retryBtn.classList.add('hidden');
+      statusText.textContent = 'Memuat data analisis wilayah...';
+
+      const params = new URLSearchParams();
+      if (provinceFilter.value) params.set('province_id', provinceFilter.value);
+      if (regencyFilter.value) params.set('regency_id', regencyFilter.value);
+
+      try {
+        const res = await fetch(apiUrl + '?' + params.toString());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        lastPayload = await res.json();
+
+        document.getElementById('totalProvinsi').textContent = lastPayload.summary.provinces.toLocaleString('id-ID');
+        document.getElementById('totalKabkota').textContent = lastPayload.summary.regencies.toLocaleString('id-ID');
+        document.getElementById('totalKecamatan').textContent = lastPayload.summary.districts.toLocaleString('id-ID');
+
+        updateContextBanner(lastPayload);
+        renderChart(lastPayload.chart);
+        renderMap(lastPayload.map_points, lastPayload.level);
+        p13Page = 1;
+        renderTable();
+        statusBanner.classList.add('hidden');
+      } catch (e) {
+        statusText.textContent = 'Gagal memuat API analisis Praktikum 13. Coba muat ulang.';
+        retryBtn.classList.remove('hidden');
+      }
+    }
+
+    provinceFilter.addEventListener('change', async () => {
+      regencyFilter.innerHTML = '<option value="">Semua Kabupaten/Kota</option>';
+      regencyFilter.disabled = !provinceFilter.value;
+
+      if (provinceFilter.value) {
+        try {
+          const res = await fetch(kabkotaUrl + '?province_id=' + encodeURIComponent(provinceFilter.value));
+          const payload = await res.json();
+          payload.results.forEach((item) => {
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            opt.textContent = item.name;
+            regencyFilter.appendChild(opt);
+          });
+        } catch (e) {
+          // ignore and still run province-level query
+        }
+      }
+      loadDashboard();
+    });
+
+    regencyFilter.addEventListener('change', loadDashboard);
+    searchInput.addEventListener('input', () => {
+      p13Page = 1;
+      renderTable();
+    });
+    p13PageSizeEl.addEventListener('change', () => {
+      p13PageSize = Number(p13PageSizeEl.value) || 10;
+      p13Page = 1;
+      renderTable();
+    });
+    retryBtn.addEventListener('click', loadDashboard);
+
+    function updateContextBanner(payload) {
+      const tagEl = document.getElementById('p13ContextTag');
+      const headEl = document.getElementById('p13ContextHeadline');
+      const detEl = document.getElementById('p13ContextDetail');
+      if (!tagEl || !payload) return;
+      const s = payload.summary;
+      if (payload.level === 'kecamatan' && payload.rows.length > 0) {
+        const first = payload.rows[0];
+        tagEl.textContent = 'Level Kabupaten/Kota (Detail Kecamatan)';
+        headEl.textContent = `${first.parent} (${first.province}) memiliki ${s.districts} kecamatan`;
+        detEl.textContent = `Ibu kota provinsi: ${first.capital}. Seluruh ${payload.map_points.length} titik koordinat kecamatan dipetakan langsung dari tabel districts PostgreSQL.`;
+      } else if (payload.level === 'kabupaten_kota' && payload.rows.length > 0) {
+        const first = payload.rows[0];
+        const topLabel = payload.chart.labels[0] || '-';
+        const topVal = payload.chart.values[0] || 0;
+        tagEl.textContent = 'Level Provinsi (Daftar Kabupaten/Kota)';
+        headEl.textContent = `${first.province} (Ibu Kota: ${first.capital}) memiliki ${s.regencies} kab/kota dan ${s.districts} kecamatan`;
+        detEl.textContent = `Wilayah dengan kecamatan terbanyak: ${topLabel} (${topVal} kecamatan). Pilih Kabupaten/Kota di filter untuk turun ke level kecamatan.`;
+      } else {
+        const topLabel = payload.chart.labels[0] || '-';
+        const topVal = payload.chart.values[0] || 0;
+        tagEl.textContent = 'Skala Nasional (Praktikum 13)';
+        headEl.textContent = `Hierarki ${s.provinces} Provinsi, ${s.regencies} Kabupaten/Kota, dan ${s.districts.toLocaleString('id-ID')} Kecamatan Indonesia`;
+        detEl.textContent = `Provinsi dengan kabupaten/kota terbanyak: ${topLabel} (${topVal} kab/kota). Klik Fokus Kota Depok untuk langsung meninjau 11 kecamatan studi kasus Depok.`;
+      }
+    }
+
+    const btnJumpDepok = document.getElementById('btnJumpDepokP13');
+    if (btnJumpDepok) {
+      btnJumpDepok.addEventListener('click', async () => {
+        provinceFilter.value = '32';
+        regencyFilter.innerHTML = '<option value="">Semua Kabupaten/Kota</option>';
+        regencyFilter.disabled = false;
+        try {
+          const res = await fetch(kabkotaUrl + '?province_id=32');
+          const payload = await res.json();
+          payload.results.forEach((item) => {
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            opt.textContent = item.name;
+            regencyFilter.appendChild(opt);
+          });
+          regencyFilter.value = '3276';
+        } catch (e) {}
+        loadDashboard();
+      });
+    }
+
+    document.getElementById('btnResetP13').addEventListener('click', () => {
+      provinceFilter.value = '';
+      regencyFilter.innerHTML = '<option value="">Semua Kabupaten/Kota</option>';
+      regencyFilter.disabled = true;
+      searchInput.value = '';
+      loadDashboard();
+    });
+
+    window.addEventListener('webgis:theme-changed', () => {
+      if (lastPayload) renderChart(lastPayload.chart);
+    });
+
+    loadDashboard();
+  })();
+</script>
+{% endblock %}

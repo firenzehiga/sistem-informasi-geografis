@@ -4,35 +4,39 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Portal WebGIS SIG · STT Terpadu Nurul Fikri</title>
+    <title>Atlas WebGIS SIG | STT Terpadu Nurul Fikri</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link
       rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-      crossorigin=""
+      href="{% static 'metronic/vendors/leaflet/leaflet.bundle.css' %}"
     />
     <style>
       :root {
-        --brand-dark: #0f2942;
-        --brand-main: #1f4e79;
-        --brand-accent: #0ea5e9;
-        --emerald: #10b981;
-        --amber: #f59e0b;
-        --bg-page: #f4f7fb;
-        --bg-card: #ffffff;
-        --text-primary: #0f172a;
-        --text-secondary: #475569;
-        --text-muted: #64748b;
-        --border-subtle: #e2e8f0;
+        --ground: #f5f1e8;
+        --paper: #fcfaf5;
+        --paper-alt: #ede7da;
+        --ink: #1b1a17;
+        --ink-secondary: #534e45;
+        --ink-muted: #6e685d;
+        --rule: #d9d0bf;
+        --rule-strong: #bfb39d;
+        --forest: #1b4332;
+        --forest-hover: #133124;
+        --terracotta: #b54a27;
+        --terracotta-soft: #f6e7e0;
+        --radius-sm: 4px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
       }
 
-      * {
+      *,
+      *::before,
+      *::after {
         box-sizing: border-box;
       }
 
@@ -42,1305 +46,1621 @@
 
       body {
         margin: 0;
-        font-family:
-          "Inter",
-          system-ui,
-          -apple-system,
-          BlinkMacSystemFont,
-          "Segoe UI",
-          Roboto,
-          sans-serif;
-        background-color: var(--bg-page);
-        color: var(--text-primary);
-        line-height: 1.6;
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+        background-color: var(--ground);
+        color: var(--ink);
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
       }
 
-      /* Navbar */
-      .navbar {
-        position: sticky;
-        top: 0;
-        z-index: 1100;
-        background: rgba(15, 41, 66, 0.94);
-        backdrop-filter: blur(10px);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-        color: #ffffff;
+      /* Accessible interaction affordances & focus states */
+      a[href],
+      button:not(:disabled),
+      summary,
+      label[for] {
+        cursor: pointer;
       }
 
-      .nav-inner {
+      button:disabled {
+        cursor: not-allowed;
+      }
+
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--terracotta);
+        outline-offset: 2px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .container {
         max-width: 1200px;
         margin: 0 auto;
-        padding: 12px 24px;
+        padding-inline: 24px;
+      }
+
+      .serif {
+        font-family: "Newsreader", Georgia, serif;
+      }
+
+      .mono {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+      }
+
+      /* Masthead Header */
+      .masthead {
+        position: sticky;
+        top: 0;
+        z-index: 1200;
+        background-color: var(--ground);
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .masthead-inner {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 16px;
+        gap: 20px;
+        min-height: 68px;
       }
 
       .brand {
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
         text-decoration: none;
-        color: #ffffff;
-        font-weight: 700;
-        font-size: 16px;
-        letter-spacing: -0.2px;
+        color: var(--ink);
       }
 
-      .brand svg {
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: var(--radius-sm);
+        background-color: var(--forest);
+        color: var(--paper);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         flex-shrink: 0;
       }
 
-      .brand small {
+      .brand-title {
         display: block;
-        font-size: 11px;
-        font-weight: 500;
-        color: #93c5fd;
-        letter-spacing: 0.2px;
+        font-family: "Newsreader", Georgia, serif;
+        font-size: 19px;
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: -0.01em;
       }
 
-      .nav-links {
+      .brand-sub {
+        display: block;
+        font-size: 11.5px;
+        color: var(--ink-muted);
+        line-height: 1.3;
+      }
+
+      .nav-desktop {
         display: flex;
         align-items: center;
-        gap: 6px;
-        flex-wrap: wrap;
+        gap: 4px;
       }
 
-      .nav-links a {
-        color: #cbd5e1;
+      .nav-desktop a {
         text-decoration: none;
-        font-size: 13px;
+        color: var(--ink-secondary);
+        font-size: 13.5px;
         font-weight: 500;
-        padding: 6px 11px;
-        border-radius: 6px;
-        transition: all 0.18s ease;
+        padding: 8px 12px;
+        border-radius: var(--radius-sm);
+        transition: color 0.16s ease, background-color 0.16s ease;
       }
 
-      .nav-links a:hover {
-        color: #ffffff;
-        background: rgba(255, 255, 255, 0.12);
+      .nav-desktop a:hover {
+        color: var(--ink);
+        background-color: var(--paper-alt);
       }
 
-      .nav-links a.nav-cta {
-        background: rgba(14, 165, 233, 0.2);
-        border: 1px solid rgba(56, 189, 248, 0.45);
-        color: #e0f2fe;
-        font-weight: 600;
-      }
-
-      .nav-links a.nav-cta:hover {
-        background: rgba(14, 165, 233, 0.35);
-      }
-
-      /* Hero Section */
-      .hero {
-        position: relative;
-        background-color: #133452;
-        color: #ffffff;
-        overflow: hidden;
-        border-bottom: 1px solid #cbd5e1;
-      }
-
-      .hero-pattern {
-        position: absolute;
-        inset: 0;
-        opacity: 0.08;
-        background-image:
-          linear-gradient(rgba(255, 255, 255, 0.4) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(255, 255, 255, 0.4) 1px, transparent 1px);
-        background-size: 40px 40px;
-        pointer-events: none;
-      }
-
-      .hero-inner {
-        position: relative;
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 52px 24px 58px;
-        display: grid;
-        grid-template-columns: 1.05fr 0.95fr;
-        gap: 36px;
-        align-items: center;
-      }
-
-      .hero-eyebrow {
-        display: inline-block;
-        color: #bae6fd;
-        font-size: 12.5px;
-        font-weight: 600;
-        letter-spacing: 0.2px;
-        margin-bottom: 14px;
-      }
-
-      .hero h1 {
-        margin: 0 0 14px 0;
-        font-size: 36px;
-        line-height: 1.18;
-        font-weight: 800;
-        letter-spacing: -0.6px;
-      }
-
-      .hero h1 span {
-        color: #38bdf8;
-      }
-
-      .hero-desc {
-        margin: 0 0 24px 0;
-        font-size: 15px;
-        color: #dbeafe;
-        max-width: 560px;
-      }
-
-      .hero-actions {
+      .header-actions {
         display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 28px;
+        align-items: center;
+        gap: 10px;
       }
 
       .btn {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 8px;
-        padding: 11px 18px;
-        border-radius: 8px;
+        min-height: 44px;
+        padding: 10px 18px;
+        border-radius: var(--radius-sm);
+        font-family: inherit;
         font-size: 14px;
         font-weight: 600;
         text-decoration: none;
-        cursor: pointer;
-        transition: all 0.2s ease;
+        border: 1px solid transparent;
+        transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+      }
+
+      .btn-sm {
+        min-height: 38px;
+        padding: 8px 14px;
+        font-size: 13px;
       }
 
       .btn-primary {
-        background: #38bdf8;
-        color: #082f49;
-        box-shadow: 0 6px 18px rgba(56, 189, 248, 0.35);
+        background-color: var(--forest);
+        color: var(--paper);
       }
 
       .btn-primary:hover {
-        background: #7dd3fc;
-        transform: translateY(-1px);
+        background-color: var(--forest-hover);
       }
 
-      .btn-secondary {
-        background: #10b981;
-        color: #022c22;
-        box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3);
-      }
-
-      .btn-secondary:hover {
-        background: #34d399;
-        transform: translateY(-1px);
-      }
-
-      .btn-ghost {
-        background: rgba(255, 255, 255, 0.1);
+      .btn-accent {
+        background-color: var(--terracotta);
         color: #ffffff;
-        border: 1px solid rgba(255, 255, 255, 0.28);
       }
 
-      .btn-ghost:hover {
-        background: rgba(255, 255, 255, 0.18);
+      .btn-accent:hover {
+        background-color: #973b1d;
       }
 
-      .hero-stats {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 10px;
+      .btn-outline {
+        background-color: transparent;
+        border-color: var(--rule-strong);
+        color: var(--ink);
       }
 
-      .stat-box {
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        border-radius: 10px;
-        padding: 10px 12px;
+      .btn-outline:hover {
+        background-color: var(--paper-alt);
+        border-color: var(--ink);
       }
 
-      .stat-box strong {
+      .mobile-menu-btn {
+        display: none;
+        min-width: 44px;
+        min-height: 44px;
+        border: 1px solid var(--rule-strong);
+        border-radius: var(--radius-sm);
+        background-color: var(--paper);
+        color: var(--ink);
+        align-items: center;
+        justify-content: center;
+      }
+
+      .mobile-drawer {
+        display: none;
+        border-top: 1px solid var(--rule);
+        background-color: var(--paper);
+        padding: 14px 24px 20px;
+      }
+
+      .mobile-drawer.open {
         display: block;
-        font-size: 18px;
-        font-weight: 800;
-        color: #ffffff;
       }
 
-      .stat-box span {
-        font-size: 11.5px;
-        color: #bfdbfe;
-      }
-
-      /* Hero Interactive Map Preview Window */
-      .map-window {
-        background: #ffffff;
-        border-radius: 14px;
-        overflow: hidden;
-        box-shadow: 0 20px 50px rgba(2, 12, 27, 0.45);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        color: var(--text-primary);
-      }
-
-      .map-window-bar {
-        background: #f1f5f9;
-        padding: 9px 14px;
-        border-bottom: 1px solid #cbd5e1;
+      .mobile-drawer-links {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 12px;
-        color: #475569;
-      }
-
-      .window-dots {
-        display: flex;
-        align-items: center;
+        flex-direction: column;
         gap: 6px;
       }
 
-      .window-dots i {
-        display: inline-block;
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
+      .mobile-drawer-links a {
+        text-decoration: none;
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 500;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
       }
 
-      .window-dots .r {
-        background: #ef4444;
+      .mobile-drawer-links a:hover {
+        background-color: var(--paper-alt);
       }
-      .window-dots .y {
-        background: #f59e0b;
+
+      /* Section 1: Editorial Asymmetric Hero */
+      .hero {
+        padding: 44px 0 56px;
+        border-bottom: 1px solid var(--rule);
       }
-      .window-dots .g {
-        background: #10b981;
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        gap: 44px;
+        align-items: start;
+      }
+
+      .hero-kicker {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 12px;
+        color: var(--ink-secondary);
+        margin-bottom: 18px;
+      }
+
+      .hero-kicker-dot {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background-color: var(--terracotta);
+      }
+
+      .hero h1 {
+        margin: 0 0 18px 0;
+        font-family: "Newsreader", Georgia, serif;
+        font-size: clamp(36px, 4.5vw, 54px);
+        font-weight: 600;
+        line-height: 1.08;
+        letter-spacing: -0.025em;
+        color: var(--ink);
+      }
+
+      .hero h1 em {
+        font-style: italic;
+        font-weight: 400;
+        color: var(--forest);
+      }
+
+      .hero-lead {
+        margin: 0 0 28px 0;
+        font-size: 15.5px;
+        color: var(--ink-secondary);
+        max-width: 490px;
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 36px;
+      }
+
+      .text-link {
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: underline;
+        text-decoration-color: var(--rule-strong);
+        text-underline-offset: 5px;
+        padding: 10px 4px;
+      }
+
+      .text-link:hover {
+        color: var(--forest);
+        text-decoration-color: var(--forest);
+      }
+
+      /* Typographic Ledger (replaces 4 generic stat cards) */
+      .ledger {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border-top: 1px solid var(--rule-strong);
+        padding-top: 18px;
+        gap: 16px;
+      }
+
+      .ledger-item {
+        padding-right: 12px;
+      }
+
+      .ledger-item:not(:last-child) {
+        border-right: 1px solid var(--rule);
+      }
+
+      .ledger-val {
+        display: block;
+        font-family: "Newsreader", Georgia, serif;
+        font-size: 28px;
+        font-weight: 600;
+        line-height: 1.1;
+        color: var(--ink);
+        margin-bottom: 4px;
+      }
+
+      .ledger-label {
+        display: block;
+        font-size: 12px;
+        color: var(--ink-secondary);
+        line-height: 1.35;
+      }
+
+      /* Framed Editorial Atlas Plate */
+      .atlas-plate {
+        position: relative;
+        z-index: 1;
+        isolation: isolate;
+        background-color: var(--paper);
+        border: 1px solid var(--rule-strong);
+        border-radius: var(--radius-md);
+        padding: 12px;
+        box-shadow: 0 12px 28px rgba(27, 26, 23, 0.06);
+      }
+
+      .plate-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 10px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .plate-label {
+        font-family: "Newsreader", Georgia, serif;
+        font-size: 15px;
+        font-style: italic;
+        color: var(--ink);
+      }
+
+      .plate-presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .preset-btn {
+        min-height: 32px;
+        padding: 4px 10px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink-secondary);
+        background-color: var(--ground);
+        border: 1px solid var(--rule);
+        border-radius: var(--radius-sm);
+        transition: all 0.15s ease;
+      }
+
+      .preset-btn:hover {
+        border-color: var(--ink);
+        color: var(--ink);
+      }
+
+      .preset-btn.active {
+        background-color: var(--forest);
+        border-color: var(--forest);
+        color: var(--paper);
+      }
+
+      .plate-map-frame {
+        position: relative;
+        border: 1px solid var(--rule);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
       }
 
       #heroMap {
         width: 100%;
-        height: 330px;
-        background: #e2e8f0;
+        height: 390px;
+        background-color: #e6dfd0;
       }
 
-      .map-window-footer {
-        padding: 8px 14px;
-        background: #ffffff;
-        border-top: 1px solid #e2e8f0;
-        font-size: 11.5px;
-        color: #475569;
+      .plate-caption {
         display: flex;
+        flex-wrap: wrap;
+        align-items: center;
         justify-content: space-between;
+        gap: 10px;
+        padding-top: 10px;
+        font-size: 12px;
+        color: var(--ink-secondary);
+      }
+
+      /* Custom SVG Pin Markers */
+      .atlas-pin {
+        background: transparent;
+        border: 0;
+      }
+
+      /* Section 2: Flagship Depok PostGIS Spotlight (Varied Rhythm) */
+      .spotlight {
+        padding: 64px 0;
+        background-color: var(--paper);
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .spotlight-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: 44px;
         align-items: center;
       }
 
-      /* Main Container */
-      .container {
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 44px 24px 56px;
+      .section-index {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 12px;
+        color: var(--terracotta);
+        margin-bottom: 10px;
+        display: block;
       }
 
-      .section-header {
+      .section-title {
+        margin: 0 0 12px 0;
+        font-family: "Newsreader", Georgia, serif;
+        font-size: clamp(28px, 3vw, 36px);
+        font-weight: 600;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .section-desc {
+        margin: 0 0 24px 0;
+        font-size: 15px;
+        color: var(--ink-secondary);
+      }
+
+      .subroute-list {
+        list-style: none;
+        margin: 0 0 28px 0;
+        padding: 0;
+        border-top: 1px solid var(--rule);
+      }
+
+      .subroute-list li {
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .subroute-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 13px 4px;
+        text-decoration: none;
+        color: var(--ink);
+        transition: background-color 0.15s ease, padding-left 0.15s ease;
+      }
+
+      .subroute-link:hover {
+        background-color: var(--ground);
+        padding-left: 10px;
+      }
+
+      .subroute-name {
+        font-weight: 600;
+        font-size: 14.5px;
+      }
+
+      .subroute-note {
+        display: block;
+        font-size: 12.5px;
+        color: var(--ink-secondary);
+      }
+
+      .subroute-path {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 12px;
+        color: var(--forest);
+        flex-shrink: 0;
+      }
+
+      .depok-preview-card {
+        position: relative;
+        z-index: 1;
+        isolation: isolate;
+        background-color: var(--ground);
+        border: 1px solid var(--rule-strong);
+        border-radius: var(--radius-md);
+        padding: 12px;
+      }
+
+      .depok-status {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 10px;
+        margin-bottom: 10px;
+        border-radius: var(--radius-sm);
+        background-color: var(--paper);
+        border: 1px solid var(--rule);
+        font-size: 12px;
+        color: var(--ink-secondary);
+      }
+
+      .depok-status.hidden {
+        display: none;
+      }
+
+      #depokLiveMap {
+        width: 100%;
+        height: 360px;
+        border: 1px solid var(--rule);
+        border-radius: var(--radius-sm);
+        background-color: #e6dfd0;
+      }
+
+      /* Section 3: Module Catalogue (#direktori) */
+      .directory {
+        padding: 68px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .directory-head {
         display: flex;
         flex-wrap: wrap;
         align-items: flex-end;
         justify-content: space-between;
-        gap: 18px;
-        margin-bottom: 24px;
+        gap: 20px;
+        margin-bottom: 28px;
       }
 
-      .section-header h2 {
-        margin: 0 0 4px 0;
-        font-size: 24px;
-        font-weight: 800;
-        color: var(--brand-dark);
-        letter-spacing: -0.3px;
-      }
-
-      .section-header p {
-        margin: 0;
-        font-size: 14px;
-        color: var(--text-secondary);
-      }
-
-      /* Filter & Search Controls */
-      .toolbar {
+      .directory-controls {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 24px;
-        background: #ffffff;
-        padding: 12px 16px;
-        border-radius: 12px;
-        border: 1px solid var(--border-subtle);
-        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+        gap: 16px;
+        padding: 14px 0;
+        margin-bottom: 28px;
+        border-top: 1px solid var(--rule-strong);
+        border-bottom: 1px solid var(--rule);
       }
 
       .filter-tabs {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 6px;
       }
 
       .filter-btn {
-        border: 1px solid #cbd5e1;
-        background: #f8fafc;
-        color: #334155;
-        padding: 7px 14px;
-        border-radius: 8px;
-        font-size: 13px;
+        min-height: 40px;
+        padding: 8px 14px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--ink-secondary);
+        font-family: inherit;
+        font-size: 13.5px;
         font-weight: 600;
-        cursor: pointer;
-        transition: all 0.16s ease;
+        border-radius: var(--radius-sm);
+        transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
       }
 
       .filter-btn:hover {
-        background: #e2e8f0;
+        color: var(--ink);
+        background-color: var(--paper-alt);
       }
 
       .filter-btn.active {
-        background: var(--brand-main);
-        border-color: var(--brand-main);
-        color: #ffffff;
+        color: var(--ink);
+        background-color: var(--paper);
+        border-color: var(--rule-strong);
+        box-shadow: inset 0 -2px 0 var(--terracotta);
+      }
+
+      .search-wrap {
+        position: relative;
+        min-width: 260px;
+        flex: 0 1 320px;
+      }
+
+      .search-wrap svg {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--ink-muted);
+        pointer-events: none;
       }
 
       .search-input {
-        padding: 8px 14px;
-        border: 1px solid #cbd5e1;
-        border-radius: 8px;
-        font-size: 13px;
-        min-width: 240px;
-        outline: none;
+        width: 100%;
+        min-height: 40px;
+        padding: 8px 14px 8px 36px;
         font-family: inherit;
+        font-size: 13.5px;
+        color: var(--ink);
+        background-color: var(--paper);
+        border: 1px solid var(--rule-strong);
+        border-radius: var(--radius-sm);
       }
 
-      .search-input:focus {
-        border-color: var(--brand-accent);
-        box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
+      .search-input::placeholder {
+        color: var(--ink-muted);
       }
 
-      /* Cards Grid */
-      .cards-grid {
+      /* 2-Column Editorial Atlas Plate Index */
+      .module-grid {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 20px;
       }
 
-      .card {
-        background: var(--bg-card);
-        border: 1px solid var(--border-subtle);
-        border-radius: 14px;
-        padding: 20px;
+      .module-card {
+        background-color: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: var(--radius-md);
+        padding: 24px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-        transition:
-          transform 0.2s ease,
-          box-shadow 0.2s ease,
-          border-color 0.2s ease;
-        position: relative;
-        overflow: hidden;
+        gap: 18px;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease;
       }
 
-      .card::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 4px;
-        background: var(--accent, var(--brand-main));
+      .module-card:hover {
+        border-color: var(--forest);
+        box-shadow: 0 8px 20px rgba(27, 26, 23, 0.06);
       }
 
-      .card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 12px 26px rgba(15, 23, 42, 0.1);
-        border-color: #93c5fd;
+      .module-card-featured {
+        border-color: var(--terracotta);
+        background-color: #fdf9f4;
       }
 
-      .card-top {
+      .module-meta {
         display: flex;
-        align-items: center;
+        align-items: baseline;
         justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 12px;
+        gap: 12px;
+        margin-bottom: 10px;
       }
 
-      .card-icon {
-        width: 40px;
-        height: 40px;
-        border-radius: 10px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: #eff6ff;
-        color: var(--brand-main);
-        flex-shrink: 0;
+      .module-num {
+        font-family: "Newsreader", Georgia, serif;
+        font-style: italic;
+        font-size: 22px;
+        color: var(--terracotta);
+        line-height: 1;
       }
 
-      .badge-modul {
-        font-size: 11px;
-        font-weight: 700;
-        padding: 4px 9px;
-        border-radius: 999px;
-        background: #f1f5f9;
-        color: #334155;
-        border: 1px solid #cbd5e1;
-      }
-
-      .badge-p11 {
-        background: #ecfdf5;
-        color: #065f46;
-        border-color: #a7f3d0;
-      }
-
-      .badge-p10 {
-        background: #eff6ff;
-        color: #1e40af;
-        border-color: #bfdbfe;
-      }
-
-      .card h3 {
-        margin: 0 0 8px 0;
-        font-size: 17px;
-        font-weight: 700;
-        color: var(--text-primary);
-        line-height: 1.35;
-      }
-
-      .card p {
-        margin: 0 0 14px 0;
-        font-size: 13.5px;
-        color: var(--text-secondary);
-      }
-
-      .tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-bottom: 16px;
-      }
-
-      .tag {
-        font-size: 11px;
-        font-weight: 600;
-        padding: 3px 8px;
-        border-radius: 5px;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        color: #475569;
-      }
-
-      .card-footer {
-        border-top: 1px solid #f1f5f9;
-        padding-top: 14px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-      }
-
-      .route-pill {
-        font-family: "JetBrains Mono", monospace;
+      .module-period {
+        font-family: "IBM Plex Mono", monospace;
         font-size: 11.5px;
-        color: #334155;
-        background: #f1f5f9;
-        padding: 4px 8px;
-        border-radius: 5px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 175px;
+        color: var(--ink-secondary);
       }
 
-      .btn-open {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        background: var(--brand-main);
-        color: #ffffff;
-        text-decoration: none;
-        font-size: 12.5px;
+      .module-card h3 {
+        margin: 0 0 8px 0;
+        font-family: "Newsreader", Georgia, serif;
+        font-size: 22px;
         font-weight: 600;
-        padding: 7px 13px;
-        border-radius: 7px;
-        transition: background 0.16s ease;
-        white-space: nowrap;
+        line-height: 1.25;
+        color: var(--ink);
       }
 
-      .btn-open:hover {
-        background: var(--brand-dark);
-      }
-
-      /* Architecture Summary Strip */
-      .arch-section {
-        margin-top: 44px;
-        background: #ffffff;
-        border: 1px solid var(--border-subtle);
-        border-radius: 16px;
-        padding: 26px;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-      }
-
-      .arch-section h2 {
-        margin: 0 0 6px 0;
-        font-size: 20px;
-        font-weight: 800;
-        color: var(--brand-dark);
-      }
-
-      .arch-section > p {
-        margin: 0 0 20px 0;
-        font-size: 13.5px;
-        color: var(--text-secondary);
-      }
-
-      .arch-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 16px;
-      }
-
-      .arch-box {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 16px;
-      }
-
-      .arch-box h4 {
-        margin: 0 0 6px 0;
-        font-size: 14px;
-        color: var(--brand-main);
-        font-family: "JetBrains Mono", monospace;
-      }
-
-      .arch-box p {
+      .module-card p {
         margin: 0;
-        font-size: 13px;
-        color: var(--text-secondary);
-      }
-
-      .empty-state {
-        display: none;
-        text-align: center;
-        padding: 36px;
-        background: #ffffff;
-        border-radius: 12px;
-        border: 1px dashed #cbd5e1;
-        color: var(--text-muted);
         font-size: 14px;
+        color: var(--ink-secondary);
       }
 
-      /* Footer */
-      footer {
-        background: var(--brand-dark);
-        color: #cbd5e1;
-        padding: 26px 24px;
-        font-size: 13px;
-      }
-
-      .footer-inner {
-        max-width: 1200px;
-        margin: 0 auto;
+      .module-foot {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
+        padding-top: 14px;
+        border-top: 1px solid var(--rule);
       }
 
-      footer a {
-        color: #7dd3fc;
-        text-decoration: none;
+      .route-code {
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 12px;
+        color: var(--ink-secondary);
+        background-color: var(--ground);
+        padding: 4px 8px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--rule);
       }
 
-      footer a:hover {
+      .module-empty {
+        display: none;
+        padding: 40px 24px;
+        text-align: center;
+        background-color: var(--paper);
+        border: 1px dashed var(--rule-strong);
+        border-radius: var(--radius-md);
+      }
+
+      .module-empty p {
+        margin: 0 0 14px 0;
+        font-size: 14.5px;
+        color: var(--ink-secondary);
+      }
+
+      /* Section 4: Architecture Ledger (#arsitektur) */
+      .architecture {
+        padding: 64px 0 72px;
+      }
+
+      .arch-columns {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 24px;
+        margin-top: 28px;
+      }
+
+      .arch-col {
+        border-top: 2px solid var(--ink);
+        padding-top: 16px;
+      }
+
+      .arch-col-accent {
+        border-top-color: var(--terracotta);
+      }
+
+      .arch-col h3 {
+        margin: 0 0 8px 0;
+        font-family: "IBM Plex Mono", monospace;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--forest);
+      }
+
+      .arch-col p {
+        margin: 0;
+        font-size: 13.5px;
+        color: var(--ink-secondary);
+      }
+
+      /* Colophon Footer */
+      .colophon {
+        background-color: var(--forest);
+        color: #e6e2d8;
+        padding: 36px 0;
+        font-size: 13px;
+      }
+
+      .colophon-inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .colophon strong {
+        color: #ffffff;
+      }
+
+      .colophon-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+
+      .colophon a {
+        color: #f2e8cf;
         text-decoration: underline;
+        text-decoration-color: rgba(242, 232, 207, 0.45);
+        text-underline-offset: 4px;
       }
 
+      .colophon a:hover {
+        color: #ffffff;
+        text-decoration-color: #ffffff;
+      }
+
+      /* Responsive Breakpoints */
       @media (max-width: 980px) {
-        .hero-inner {
+        .hero-grid,
+        .spotlight-grid {
           grid-template-columns: 1fr;
+          gap: 32px;
         }
-        .cards-grid,
-        .arch-grid {
+        .arch-columns {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
 
-      @media (max-width: 640px) {
-        .hero h1 {
-          font-size: 28px;
-        }
-        .hero-stats {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-        .cards-grid,
-        .arch-grid {
-          grid-template-columns: 1fr;
-        }
-        .nav-links {
+      @media (max-width: 768px) {
+        .nav-desktop,
+        .header-cta-desktop {
           display: none;
         }
-        .search-input {
-          width: 100%;
+        .mobile-menu-btn {
+          display: inline-flex;
+        }
+        .module-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .container {
+          padding-inline: 16px;
+        }
+        .hero {
+          padding: 32px 0 44px;
+        }
+        .ledger {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .ledger-item:not(:last-child) {
+          border-right: none;
+          border-bottom: 1px solid var(--rule);
+          padding-right: 0;
+          padding-bottom: 12px;
+        }
+        .arch-columns {
+          grid-template-columns: 1fr;
+        }
+        .search-wrap {
+          min-width: 100%;
+          flex-basis: 100%;
+        }
+        #heroMap,
+        #depokLiveMap {
+          height: 310px;
         }
       }
     </style>
-    <script
-      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-      crossorigin=""
-    ></script>
   </head>
   <body>
-    <!-- Top Navigation -->
-    <nav class="navbar">
-      <div class="nav-inner">
-        <a href="{% url 'landing' %}" class="brand">
-          <svg
-            width="26"
-            height="26"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#38bdf8"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="2" y1="12" x2="22" y2="12"></line>
-            <path
-              d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
-            ></path>
-          </svg>
+    <!-- Editorial Masthead -->
+    <header class="masthead">
+      <div class="container masthead-inner">
+        <a class="brand" href="{% url 'landing' %}">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+            </svg>
+          </span>
           <span>
-            WebGIS SIG
-            <small>Project webumkm · STT Terpadu Nurul Fikri</small>
+            <span class="brand-title">Atlas WebGIS SIG</span>
+            <span class="brand-sub">STT Terpadu Nurul Fikri · webumkm</span>
           </span>
         </a>
-        <div class="nav-links">
-          <a href="{% url 'petasatu' %}">Indonesia</a>
-          <a href="{% url 'petadua' %}">Jabodetabek</a>
-          <a href="{% url 'petatiga' %}">Kampus STT-NF</a>
-          <a href="{% url 'gempaterkini' %}">Gempa BMKG</a>
-          <a href="{% url 'peta_provinsi' %}">34 Provinsi</a>
-          <a href="{% url 'petani_jawa' %}" class="nav-cta">Choropleth Jawa</a>
+
+        <nav aria-label="Navigasi Utama" class="nav-desktop">
+          <a href="{% url 'dashboard:overview' %}">Dashboard Depok</a>
+          <a href="#direktori">Direktori Peta</a>
+          <a href="#arsitektur">Arsitektur</a>
+          <a href="/admin/">Django Admin</a>
+        </nav>
+
+        <div class="header-actions">
+          <a class="btn btn-primary btn-sm header-cta-desktop" href="{% url 'dashboard:overview' %}">
+            Buka Dashboard
+          </a>
+          <button
+            aria-controls="mobileDrawer"
+            aria-expanded="false"
+            aria-label="Buka menu navigasi"
+            class="mobile-menu-btn"
+            id="mobileMenuBtn"
+            type="button"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+          </button>
         </div>
       </div>
-    </nav>
 
-    <!-- Hero Section -->
-    <section class="hero">
-      <div class="hero-pattern"></div>
-      <div class="hero-inner">
-        <div>
-          <div class="hero-eyebrow">
-            Sistem Informasi Geografis · Django MVT &amp; Leaflet.js
+      <nav aria-label="Navigasi Mobile" class="mobile-drawer" id="mobileDrawer">
+        <div class="mobile-drawer-links">
+          <a href="{% url 'dashboard:overview' %}">Dashboard WebGIS Kota Depok</a>
+          <a href="#direktori">Direktori 8 Modul Peta</a>
+          <a href="#arsitektur">Arsitektur Sistem</a>
+          <a href="{% url 'peta_provinsi' %}">Peta 34 Provinsi</a>
+          <a href="{% url 'petani_jawa' %}">Choropleth Petani Jawa</a>
+          <a href="{% url 'gempaterkini' %}">Monitor Gempa BMKG</a>
+          <a href="/admin/">Django Admin CRUD</a>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Section 1: Asymmetric Editorial Atlas Hero -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div>
+            <div class="hero-kicker">
+              <span>PROYEK SIG SEMESTER 7</span>
+              <span class="hero-kicker-dot" aria-hidden="true"></span>
+              <span>GEODJANGO &amp; POSTGIS 3.7</span>
+            </div>
+
+            <h1>
+              Atlas WebGIS <em>Spasial &amp; Tematik</em> Indonesia
+            </h1>
+
+            <p class="hero-lead">
+              Portal pemetaan interaktif berbasis Django dan PostgreSQL/PostGIS
+              yang menghimpun dashboard analisis wilayah Kota Depok, poligon
+              administratif 34 provinsi, choropleth pertanian Pulau Jawa, serta
+              pantauan gempa BMKG dalam satu ruang kerja terpadu.
+            </p>
+
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="{% url 'dashboard:overview' %}">
+                Buka Dashboard Depok
+              </a>
+              <a class="btn btn-outline" href="{% url 'peta_provinsi' %}">
+                Jelajahi 34 Provinsi
+              </a>
+              <a class="text-link" href="#direktori">Lihat semua modul</a>
+            </div>
+
+            <!-- Real Database-Backed Ledger -->
+            <div class="ledger" aria-label="Ringkasan data spasial aktif">
+              <div class="ledger-item">
+                <span class="ledger-val">{{ stats.total_kecamatan_depok_geom }}/{{ stats.total_kecamatan_depok }}</span>
+                <span class="ledger-label">Poligon kecamatan Kota Depok valid di PostGIS</span>
+              </div>
+              <div class="ledger-item">
+                <span class="ledger-val">{{ stats.total_provinsi_geom }}/{{ stats.total_provinsi }}</span>
+                <span class="ledger-label">Batas provinsi Nusantara terindeks SRID 4326</span>
+              </div>
+              <div class="ledger-item">
+                <span class="ledger-val">8 Modul</span>
+                <span class="ledger-label">Dashboard Metronic dan arsip praktikum aktif</span>
+              </div>
+            </div>
           </div>
-          <h1>Portal WebGIS <span>Spasial &amp; Tematik</span> Indonesia</h1>
-          <p class="hero-desc">
-            Kumpulan aplikasi pemetaan interaktif berbasis web hasil praktikum
-            Pertemuan 10 dan 11. Menghubungkan data batas poligon GeoJSON,
-            koordinat provinsi, data sensus pertanian BPS, serta pemantauan
-            gempa bumi real-time BMKG dalam satu portal navigasi.
-          </p>
-          <div class="hero-actions">
-            <a href="{% url 'peta_provinsi' %}" class="btn btn-primary">
-              Jelajahi 34 Provinsi
+
+          <!-- Framed Editorial Atlas Plate -->
+          <div class="atlas-plate">
+            <div class="plate-toolbar">
+              <span class="plate-label">Lembar I. Sebaran Titik Modul WebGIS</span>
+              <div class="plate-presets" role="group" aria-label="Preset tampilan peta">
+                <button class="preset-btn active" data-preset="nusantara" type="button">Nusantara</button>
+                <button class="preset-btn" data-preset="jawa" type="button">Pulau Jawa</button>
+                <button class="preset-btn" data-preset="depok" type="button">Kota Depok</button>
+              </div>
+            </div>
+            <div class="plate-map-frame">
+              <div aria-label="Peta pratinjau titik modul WebGIS Indonesia" id="heroMap"></div>
+            </div>
+            <div class="plate-caption">
+              <span>Klik pin untuk membuka tautan cepat tiap modul peta</span>
+              <span class="mono" id="heroCoordReadout">-2.5000, 117.5000</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Flagship Spotlight (Live PostGIS Depok Preview) -->
+      <section class="spotlight" aria-labelledby="spotlightHeading">
+        <div class="container spotlight-grid">
+          <div>
+            <span class="section-index">01 / MODUL UTAMA PROYEK</span>
+            <h2 class="section-title" id="spotlightHeading">
+              Dashboard Spasial Kota Depok berbasis PostGIS
+            </h2>
+            <p class="section-desc">
+              Ruang analisis utama menggunakan komponen Metronic Demo 1 dengan
+              dukungan Light/Dark Mode, 11 poligon kecamatan hasil dissolve
+              kelurahan di PostGIS, simulasi radius jangkauan, dan tabel
+              relasional UMKM siap impor.
+            </p>
+
+            <ul class="subroute-list">
+              <li>
+                <a class="subroute-link" href="{% url 'dashboard:overview' %}">
+                  <span>
+                    <span class="subroute-name">Analisis UMKM Coffee Shop Depok</span>
+                    <span class="subroute-note">Filter serempak, {{ stats.total_umkm }} kedai berklaster K-Means, choropleth 11 kecamatan, dan grafik sinkron</span>
+                  </span>
+                  <span class="subroute-path">/dashboard/</span>
+                </a>
+              </li>
+              <li>
+                <a class="subroute-link" href="{% url 'dashboard:wilayah' %}">
+                  <span>
+                    <span class="subroute-name">Analisis Wilayah Indonesia (Praktikum 13)</span>
+                    <span class="subroute-note">Filter bertingkat Provinsi dan Kab/Kota, grafik Top 10, peta marker, dan ibu kota provinsi</span>
+                  </span>
+                  <span class="subroute-path">/dashboard/wilayah/</span>
+                </a>
+              </li>
+              <li>
+                <a class="subroute-link" href="{% url 'dashboard:faskes' %}">
+                  <span>
+                    <span class="subroute-name">Analisis Faskes Depok (Topik Mandiri)</span>
+                    <span class="subroute-note">Slot proyek kelompok dengan simulasi radius layanan 1 sampai 8 km di 11 kecamatan Depok</span>
+                  </span>
+                  <span class="subroute-path">/dashboard/faskes/</span>
+                </a>
+              </li>
+            </ul>
+
+            <a class="btn btn-accent" href="{% url 'dashboard:overview' %}">
+              Masuk ke Workspace Dashboard
             </a>
-            <a href="{% url 'petani_jawa' %}" class="btn btn-secondary">
-              Peta Choropleth Jawa
-            </a>
-            <a href="#modul" class="btn btn-ghost"> Lihat Semua Modul ↓ </a>
           </div>
-          <div class="hero-stats">
-            <div class="stat-box">
-              <strong>7 Rute</strong>
-              <span>Modul Aplikasi Aktif</span>
-            </div>
-            <div class="stat-box">
-              <strong>34 File</strong>
-              <span>Poligon Provinsi GeoJSON</span>
-            </div>
-            <div class="stat-box">
-              <strong>M 5.0+</strong>
-              <span>API Gempa BMKG</span>
-            </div>
-            <div class="stat-box">
-              <strong>5 Metrik</strong>
-              <span>Peta Tematik Jawa</span>
-            </div>
-          </div>
-        </div>
-        <!-- Interactive Live Map Preview -->
-        <div class="map-window">
-          <div class="map-window-bar">
-            <div class="window-dots">
-              <i class="r"></i><i class="y"></i><i class="g"></i>
-              <span style="margin-left: 6px; font-weight: 600"
-                >Pratinjau Titik Modul WebGIS</span
-              >
-            </div>
-            <span id="previewCoord">Klik pin untuk tautan cepat</span>
-          </div>
-          <div id="heroMap"></div>
-          <div class="map-window-footer">
-            <span>Basemap: OpenStreetMap · Leaflet v1.9.4</span>
-            <span>5 Titik Pintas Interaktif</span>
-          </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- Directory Cards -->
-    <main class="container" id="modul">
-      <div class="section-header">
-        <div>
-          <h2>Direktori Modul &amp; Peta Interaktif</h2>
-          <p>
-            Pilih salah satu modul di bawah untuk membuka visualisasi peta
-            beserta fitur interaksinya.
+          <div class="depok-preview-card">
+            <div class="plate-toolbar">
+              <span class="plate-label">Lembar II. Pratinjau Langsung Poligon PostGIS Depok</span>
+              <a class="mono" href="{% url 'dashboard:depok_kecamatan_geojson' %}" target="_blank" rel="noopener" style="font-size: 11.5px; color: var(--forest); text-decoration: underline;">
+                depok-kecamatan.geojson
+              </a>
+            </div>
+            <div aria-live="polite" class="depok-status" id="depokStatusBar" role="status">
+              <span id="depokStatusText">Mengambil 11 poligon kecamatan dari PostGIS...</span>
+              <button class="preset-btn" id="btnRetryDepok" style="display: none;" type="button">Muat Ulang</button>
+            </div>
+            <div aria-label="Peta langsung 11 poligon kecamatan Kota Depok dari PostGIS" id="depokLiveMap"></div>
+            <div class="plate-caption">
+              <span>Sumber: PostGIS tabel <code>districts</code> (regency_id 3276)</span>
+              <span class="mono">SRID 4326</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Interactive Module Directory -->
+      <section class="directory" id="direktori" aria-labelledby="direktoriHeading">
+        <div class="container">
+          <div class="directory-head">
+            <div>
+              <span class="section-index">02 / INDEKS APLIKASI</span>
+              <h2 class="section-title" id="direktoriHeading">Direktori Modul &amp; Peta Interaktif</h2>
+              <p class="section-desc" style="margin-bottom: 0;">
+                Saring berdasarkan tahap praktikum atau cari nama wilayah, fitur, dan endpoint Django.
+              </p>
+            </div>
+          </div>
+
+          <div class="directory-controls">
+            <div class="filter-tabs" id="filterTabs" role="tablist" aria-label="Filter kategori modul">
+              <button aria-selected="true" class="filter-btn active" data-filter="all" role="tab" type="button">Semua (8)</button>
+              <button aria-selected="false" class="filter-btn" data-filter="project" role="tab" type="button">Dashboard &amp; PostGIS (1)</button>
+              <button aria-selected="false" class="filter-btn" data-filter="p11" role="tab" type="button">Pertemuan 11 (3)</button>
+              <button aria-selected="false" class="filter-btn" data-filter="p10" role="tab" type="button">Pertemuan 10 (4)</button>
+            </div>
+
+            <div class="search-wrap">
+              <label class="sr-only" for="searchModule">Cari modul peta</label>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                class="search-input"
+                id="searchModule"
+                placeholder="Cari modul, fitur, atau rute..."
+                type="search"
+              />
+            </div>
+          </div>
+
+          <div class="module-grid" id="moduleGrid">
+            <article
+              class="module-card module-card-featured"
+              data-category="project"
+              data-keywords="dashboard depok metronic postgis 11 kecamatan umkm klaster jangkauan radius"
+            >
+              <div>
+                <div class="module-meta">
+                  <span class="module-num">01</span>
+                  <span class="module-period">PROYEK UTAMA · POSTGIS &amp; METRONIC</span>
+                </div>
+                <h3>Dashboard WebGIS Kota Depok</h3>
+                <p>
+                  Dashboard analitik lengkap dengan 11 poligon kecamatan PostGIS,
+                  marker pin interaktif, simulasi radius jangkauan, profil klaster
+                  K-Means, modul UMKM Coffee Shop, dan toggle Light/Dark Mode.
+                </p>
+              </div>
+              <div class="module-foot">
+                <span class="route-code">/dashboard/</span>
+                <a class="btn btn-primary btn-sm" href="{% url 'dashboard:overview' %}">Buka Dashboard</a>
+              </div>
+            </article>
+
+            <article
+              class="module-card"
+              data-category="p11"
+              data-keywords="provinsi geojson 34 indonesia sidebar search flytobounds static"
+            >
+              <div>
+                <div class="module-meta">
+                  <span class="module-num">02</span>
+                  <span class="module-period">PERTEMUAN 11 · SLIDE 11+</span>
+                </div>
+                <h3>Peta 34 Provinsi &amp; Poligon GeoJSON</h3>
+                <p>
+                  Sebaran 34 marker provinsi Indonesia lengkap dengan pencarian
+                  sidebar, pemuatan poligon batas wilayah secara lazy-load saat
+                  diklik, dan fokus zoom otomatis.
+                </p>
+              </div>
+              <div class="module-foot">
+                <span class="route-code">/petaindonesia/provinsi/</span>
+                <a class="btn btn-outline btn-sm" href="{% url 'peta_provinsi' %}">Buka Peta</a>
+              </div>
+            </article>
+
+            <article
+              class="module-card"
+              data-category="p11"
+              data-keywords="petani jawa choropleth tematik bps kepadatan populasi panen multipolygon"
+            >
+              <div>
+                <div class="module-meta">
+                  <span class="module-num">03</span>
+                  <span class="module-period">PERTEMUAN 11 · MANDIRI</span>
+                </div>
+                <h3>Choropleth Petani &amp; Pertanian Jawa</h3>
+                <p>
+                  Integrasi 6 poligon provinsi Pulau Jawa dengan data sensus
+                  pertanian BPS 2024. Mendukung perpindahan 5 metrik pewarnaan
+                  dinamis, panel info hover, dan legenda warna.
+                </p>
+              </div>
+              <div class="module-foot">
+                <span class="route-code">/petaindonesia/petani_jawa/</span>
+                <a class="btn btn-outline btn-sm" href="{% url 'petani_jawa' %}">Buka Peta</a>
+              </div>
+            </article>
+
+            <article
+              class="module-card"
+              data-category="p11"
+              data-keywords="petatiga depok kampus a b sttnf geojson circle marker polygon esri"
+            >
+              <div>
+                <div class="module-meta">
+                  <span class="module-num">04</span>
+                  <span class="module-period">PERTEMUAN 11 · SLIDE 6, 8, 9</span>
+                </div>
+                <h3>Geometri Dasar &amp; Kampus STT-NF</h3>
+                <p>
+                  Gabungan marker, lingkaran radius 500 m, poligon kawasan Kelapa
+                  Dua, titik GeoJSON Kampus A dan B STT-NF, serta 4 pilihan
+                  penyedia basemap Esri dan OpenStreetMap.
+                </p>
+              </div>
+              <div class="module-foot">
+                <span class="route-code">/petatiga/</span>
+                <a class="btn btn-outline btn-sm" href="{% url 'petatiga' %}">Buka Peta</a>
+              </div>
+            </article>
+
+            <article
+              class="module-card"
+              data-category="p10"
+              data-keywords="gempabumi gempa bmkg realtime api circlemarker magnitudo kedalaman"
+            >
+              <div>
+                <div class="module-meta">
+                  <span class="module-num">05</span>
+                  <span class="module-period">PERTEMUAN 10 · MANDIRI 2</span>
+                </div>
+                <h3>Monitoring 15 Gempa Terkini BMKG</h3>
+                <p>
+                  Pemantauan gempa bermagnitudo 5.0+ langsung dari API terbuka
+                  BMKG dilengkapi cadangan lokal offline, ukuran marker
+                  proporsional magnitudo, dan pewarnaan kedalaman.
+                </p>
+              </div>
+              <div class="module-foot">
+                <span class="route-code">/gempabumi/</span>
+                <a class="btn btn-outline btn-sm" href="{% url 'gempaterkini' %}">Buka Peta</a>
+              </div>
+            </article>
+
+            <article
+              class="module-card"
+              data-category="p10"
+              data-keywords="petadua jabodetabek jakarta bogor depok tangerang bekasi pilih kota flyto"
+            >
+              <div>
+                <div class="module-meta">
+                  <span class="module-num">06</span>
+                  <span class="module-period">PERTEMUAN 10 · MANDIRI 1</span>
+                </div>
+                <h3>Peta Jabodetabek &amp; Panel Pilih Kota</h3>
+                <p>
+                  Visualisasi 5 kota metropolitan (Jakarta, Bogor, Depok,
+                  Tangerang, Bekasi) dengan tooltip permanen dan kontrol panel
+                  kamera flyTo antar kota.
+                </p>
+              </div>
+              <div class="module-foot">
+                <span class="route-code">/petadua/</span>
+                <a class="btn btn-outline btn-sm" href="{% url 'petadua' %}">Buka Peta</a>
+              </div>
+            </article>
+
+            <article
+              class="module-card"
+              data-category="p10"
+              data-keywords="petasatu indonesia dasar leaflet osm satelit klik koordinat bounds"
+            >
+              <div>
+                <div class="module-meta">
+                  <span class="module-num">07</span>
+                  <span class="module-period">PERTEMUAN 10 · SLIDE 10</span>
+                </div>
+                <h3>Peta Dasar Indonesia &amp; Inspeksi Koordinat</h3>
+                <p>
+                  Fondasi awal integrasi Leaflet dengan batas wilayah Nusantara,
+                  pemilih layer OpenStreetMap dan Citra Satelit Esri, skala
+                  metrik, serta pembacaan titik klik lat/lon.
+                </p>
+              </div>
+              <div class="module-foot">
+                <span class="route-code">/petasatu/</span>
+                <a class="btn btn-outline btn-sm" href="{% url 'petasatu' %}">Buka Peta</a>
+              </div>
+            </article>
+
+            <article
+              class="module-card"
+              data-category="p10"
+              data-keywords="welcome mvt django httpresponse awal route test"
+            >
+              <div>
+                <div class="module-meta">
+                  <span class="module-num">08</span>
+                  <span class="module-period">PERTEMUAN 10 · SLIDE 9</span>
+                </div>
+                <h3>Endpoint Verifikasi Awal MVT</h3>
+                <p>
+                  Rute awal pada arsitektur Django Model-View-Template yang
+                  mengembalikan respons HTML sederhana untuk memastikan perutean
+                  aplikasi berjalan normal.
+                </p>
+              </div>
+              <div class="module-foot">
+                <span class="route-code">/welcome/</span>
+                <a class="btn btn-outline btn-sm" href="{% url 'welcome' %}">Buka Rute</a>
+              </div>
+            </article>
+          </div>
+
+          <!-- Actionable Empty State (R-27) -->
+          <div class="module-empty" id="moduleEmpty">
+            <p id="moduleEmptyText">Tidak ada modul yang cocok dengan filter atau kata kunci pencarian.</p>
+            <button class="btn btn-outline btn-sm" id="btnResetDirectory" type="button">Reset Filter &amp; Pencarian</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Technical Architecture Ledger -->
+      <section class="architecture" id="arsitektur" aria-labelledby="arsitekturHeading">
+        <div class="container">
+          <span class="section-index">03 / ARSITEKTUR SISTEM</span>
+          <h2 class="section-title" id="arsitekturHeading">Struktur Aplikasi Django <code>webumkm</code></h2>
+          <p class="section-desc">
+            Pemisahan modul berbasis domain data spasial agar arsip praktikum tetap terjaga sementara dashboard proyek berkembang mandiri.
           </p>
-        </div>
-      </div>
 
-      <!-- Filter & Search -->
-      <div class="toolbar">
-        <div class="filter-tabs" id="filterTabs">
-          <button class="filter-btn active" data-filter="all">Semua (7)</button>
-          <button class="filter-btn" data-filter="p11">Pertemuan 11 (3)</button>
-          <button class="filter-btn" data-filter="p10">Pertemuan 10 (4)</button>
-        </div>
-        <input
-          type="search"
-          id="searchModule"
-          class="search-input"
-          placeholder="Cari modul, endpoint, atau fitur..."
-        />
-      </div>
-
-      <div class="cards-grid" id="cardsGrid">
-        <!-- Card 1: Peta 34 Provinsi -->
-        <article
-          class="card"
-          data-category="p11"
-          data-keywords="provinsi geojson 34 indonesia sidebar search flytobounds static"
-          style="--accent: #0ea5e9"
-        >
-          <div>
-            <div class="card-top">
-              <div
-                class="card-icon"
-                style="background: #e0f2fe; color: #0369a1"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <polygon
-                    points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"
-                  ></polygon>
-                  <line x1="8" y1="2" x2="8" y2="18"></line>
-                  <line x1="16" y1="6" x2="16" y2="22"></line>
-                </svg>
-              </div>
-              <span class="badge-modul badge-p11"
-                >Pertemuan 11 · Slide 11+</span
-              >
+          <div class="arch-columns">
+            <div class="arch-col arch-col-accent">
+              <h3>dashboard/</h3>
+              <p>
+                Workspace Metronic Demo 1 untuk proyek akhir: peta sebaran Depok,
+                endpoint GeoJSON PostGIS, simulasi radius jangkauan, analisis
+                klaster, dan manajemen data UMKM.
+              </p>
             </div>
-            <h3>Peta 34 Provinsi &amp; Poligon GeoJSON</h3>
-            <p>
-              Sebaran 34 marker provinsi Indonesia lengkap dengan pencarian
-              sidebar real-time, lazy-load poligon batas wilayah saat diklik,
-              dan auto zoom fokus.
-            </p>
-            <div class="tags">
-              <span class="tag">34 GeoJSON</span>
-              <span class="tag">Lazy Load</span>
-              <span class="tag">flyToBounds</span>
-              <span class="tag">Search Sidebar</span>
+            <div class="arch-col">
+              <h3>petaindonesia/</h3>
+              <p>
+                Menyimpan model GeoDjango (<code>Provinsi</code>, <code>Kabkota</code>,
+                <code>Kecamatan</code>, <code>KategoriUmkm</code>, <code>Umkm</code>),
+                command populasi PostGIS, serta seluruh halaman peta praktikum.
+              </p>
             </div>
-          </div>
-          <div class="card-footer">
-            <span class="route-pill" title="/petaindonesia/provinsi/"
-              >/petaindonesia/provinsi/</span
-            >
-            <a href="{% url 'peta_provinsi' %}" class="btn-open">Buka Peta →</a>
-          </div>
-        </article>
-
-        <!-- Card 2: Petani Jawa Choropleth -->
-        <article
-          class="card"
-          data-category="p11"
-          data-keywords="petani jawa choropleth tematik bps kepadatan populasi panen multipolygon"
-          style="--accent: #10b981"
-        >
-          <div>
-            <div class="card-top">
-              <div
-                class="card-icon"
-                style="background: #d1fae5; color: #047857"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-                  <path d="M3 9h18M9 21V9"></path>
-                </svg>
-              </div>
-              <span class="badge-modul badge-p11">Pertemuan 11 · Mandiri</span>
+            <div class="arch-col">
+              <h3>gempabumi/</h3>
+              <p>
+                Menangani pengambilan JSON gempa M 5.0+ dari API BMKG,
+                cadangan offline <code>gempaterkini.json</code>, serta klasifikasi
+                warna kedalaman seismik.
+              </p>
             </div>
-            <h3>Choropleth Petani &amp; Pertanian Jawa</h3>
-            <p>
-              Integrasi 6 poligon provinsi Pulau Jawa dengan data sensus
-              pertanian BPS 2024. Mendukung filter 5 metrik pewarnaan dinamis,
-              info card hover, dan legenda.
-            </p>
-            <div class="tags">
-              <span class="tag">Choropleth</span>
-              <span class="tag">6 Poligon Jawa</span>
-              <span class="tag">BPS 2024</span>
-              <span class="tag">5 Metrik</span>
+            <div class="arch-col">
+              <h3>dbwebgis (PostGIS 3.7)</h3>
+              <p>
+                Database PostgreSQL 18 dengan {{ stats.total_provinsi }} provinsi,
+                {{ stats.total_kabkota }} kab/kota, dan {{ stats.total_kecamatan }} kecamatan
+                berkolom geometri SRID 4326 terindeks GiST.
+              </p>
             </div>
-          </div>
-          <div class="card-footer">
-            <span class="route-pill" title="/petaindonesia/petani_jawa/"
-              >/petaindonesia/petani_jawa/</span
-            >
-            <a href="{% url 'petani_jawa' %}" class="btn-open">Buka Peta →</a>
-          </div>
-        </article>
-
-        <!-- Card 3: Peta Tiga (Kampus A & B STT-NF + Depok) -->
-        <article
-          class="card"
-          data-category="p11"
-          data-keywords="petatiga depok kampus a b sttnf geojson circle marker polygon esri"
-          style="--accent: #6366f1"
-        >
-          <div>
-            <div class="card-top">
-              <div
-                class="card-icon"
-                style="background: #e0e7ff; color: #4338ca"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path
-                    d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"
-                  ></path>
-                  <circle cx="12" cy="10" r="3"></circle>
-                </svg>
-              </div>
-              <span class="badge-modul badge-p11"
-                >Pertemuan 11 · Slide 6, 8, 9</span
-              >
-            </div>
-            <h3>Geometri Dasar &amp; Kampus STT-NF</h3>
-            <p>
-              Gabungan marker, circle radius 500m, polygon Kelapa Dua, titik
-              GeoJSON Kampus A &amp; B STT-NF Depok/Lenteng Agung, dan 4 basemap
-              provider.
-            </p>
-            <div class="tags">
-              <span class="tag">GeoJSON Point</span>
-              <span class="tag">Circle 500m</span>
-              <span class="tag">Polygon</span>
-              <span class="tag">Esri Providers</span>
-            </div>
-          </div>
-          <div class="card-footer">
-            <span class="route-pill">/petatiga/</span>
-            <a href="{% url 'petatiga' %}" class="btn-open">Buka Peta →</a>
-          </div>
-        </article>
-
-        <!-- Card 4: Monitoring Gempa BMKG -->
-        <article
-          class="card"
-          data-category="p10"
-          data-keywords="gempabumi gempa bmkg realtime api circlemarker magnitudo kedalaman"
-          style="--accent: #ef4444"
-        >
-          <div>
-            <div class="card-top">
-              <div
-                class="card-icon"
-                style="background: #fee2e2; color: #b91c1c"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-                </svg>
-              </div>
-              <span class="badge-modul badge-p10"
-                >Pertemuan 10 · Mandiri 2</span
-              >
-            </div>
-            <h3>Monitoring 15 Gempa Terkini BMKG</h3>
-            <p>
-              Pemantauan gempa M 5.0+ real-time langsung dari API terbuka BMKG
-              beserta offline fallback, radius proporsional magnitudo, dan warna
-              kedalaman.
-            </p>
-            <div class="tags">
-              <span class="tag">BMKG API</span>
-              <span class="tag">CircleMarker</span>
-              <span class="tag">Offline Fallback</span>
-              <span class="tag">Sidebar 2-Arah</span>
-            </div>
-          </div>
-          <div class="card-footer">
-            <span class="route-pill">/gempabumi/</span>
-            <a href="{% url 'gempaterkini' %}" class="btn-open">Buka Peta →</a>
-          </div>
-        </article>
-
-        <!-- Card 5: Peta Dua Jabodetabek -->
-        <article
-          class="card"
-          data-category="p10"
-          data-keywords="petadua jabodetabek jakarta bogor depok tangerang bekasi pilih kota flyto"
-          style="--accent: #f59e0b"
-        >
-          <div>
-            <div class="card-top">
-              <div
-                class="card-icon"
-                style="background: #fef3c7; color: #b45309"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <circle cx="12" cy="12" r="3"></circle>
-                  <path
-                    d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"
-                  ></path>
-                </svg>
-              </div>
-              <span class="badge-modul badge-p10"
-                >Pertemuan 10 · Mandiri 1</span
-              >
-            </div>
-            <h3>Peta Jabodetabek (Panel Pilih Kota)</h3>
-            <p>
-              Visualisasi 5 kota metropolitan (Jakarta, Bogor, Depok, Tangerang,
-              Bekasi) dengan tooltip permanen dan kontrol UI kustom animasi
-              kamera flyTo.
-            </p>
-            <div class="tags">
-              <span class="tag">5 Kota</span>
-              <span class="tag">Permanent Tooltip</span>
-              <span class="tag">flyTo</span>
-              <span class="tag">UI Panel</span>
-            </div>
-          </div>
-          <div class="card-footer">
-            <span class="route-pill">/petadua/</span>
-            <a href="{% url 'petadua' %}" class="btn-open">Buka Peta →</a>
-          </div>
-        </article>
-
-        <!-- Card 6: Peta Satu Indonesia -->
-        <article
-          class="card"
-          data-category="p10"
-          data-keywords="petasatu indonesia dasar leaflet osm satelit klik koordinat bounds"
-          style="--accent: #1f4e79"
-        >
-          <div>
-            <div class="card-top">
-              <div
-                class="card-icon"
-                style="background: #dbeafe; color: #1d4ed8"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <path d="M12 8v8M8 12h8"></path>
-                </svg>
-              </div>
-              <span class="badge-modul badge-p10">Pertemuan 10 · Slide 10</span>
-            </div>
-            <h3>Peta Dasar Indonesia &amp; Cek Koordinat</h3>
-            <p>
-              Fondasi awal integrasi Leaflet dengan batas koordinat nusantara,
-              layer switcher OpenStreetMap &amp; Citra Satelit Esri, skala
-              metrik, serta inspeksi titik klik.
-            </p>
-            <div class="tags">
-              <span class="tag">Leaflet Core</span>
-              <span class="tag">MaxBounds</span>
-              <span class="tag">Layer Switcher</span>
-              <span class="tag">Click Lat/Lon</span>
-            </div>
-          </div>
-          <div class="card-footer">
-            <span class="route-pill">/petasatu/</span>
-            <a href="{% url 'petasatu' %}" class="btn-open">Buka Peta →</a>
-          </div>
-        </article>
-
-        <!-- Card 7: Welcome MVT -->
-        <article
-          class="card"
-          data-category="p10"
-          data-keywords="welcome mvt django httpresponse awal route test"
-          style="--accent: #64748b"
-        >
-          <div>
-            <div class="card-top">
-              <div
-                class="card-icon"
-                style="background: #f1f5f9; color: #334155"
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <polyline points="16 18 22 12 16 6"></polyline>
-                  <polyline points="8 6 2 12 8 18"></polyline>
-                </svg>
-              </div>
-              <span class="badge-modul badge-p10">Pertemuan 10 · Slide 9</span>
-            </div>
-            <h3>Endpoint Verifikasi Awal MVT</h3>
-            <p>
-              Endpoint awal pada arsitektur Django Model-View-Template yang
-              mengembalikan HttpResponse sederhana untuk memastikan perutean URL
-              aplikasi berjalan.
-            </p>
-            <div class="tags">
-              <span class="tag">Django MVT</span>
-              <span class="tag">HttpResponse</span>
-              <span class="tag">Routing Dasar</span>
-            </div>
-          </div>
-          <div class="card-footer">
-            <span class="route-pill">/welcome/</span>
-            <a href="{% url 'welcome' %}" class="btn-open">Buka Rute →</a>
-          </div>
-        </article>
-      </div>
-
-      <div class="empty-state" id="emptyState">
-        Tidak ada modul yang cocok dengan filter atau kata kunci pencarian
-        tersebut.
-      </div>
-
-      <!-- Architecture Section -->
-      <section class="arch-section">
-        <h2>Arsitektur Proyek Django (`webumkm`)</h2>
-        <p>
-          Aplikasi dibangun secara modular menggunakan arsitektur
-          Model-View-Template (MVT) dengan pemisahan aplikasi per domain data
-          spasial:
-        </p>
-        <div class="arch-grid">
-          <div class="arch-box">
-            <h4>petaindonesia/</h4>
-            <p>
-              Mengelola portal beranda (`/`), peta dasar Indonesia
-              (`/petasatu/`), Jabodetabek (`/petadua/`), Kampus STT-NF Depok
-              (`/petatiga/`), 34 Provinsi (`/petaindonesia/provinsi/`), serta
-              Choropleth Jawa (`/petaindonesia/petani_jawa/`).
-            </p>
-          </div>
-          <div class="arch-box">
-            <h4>gempabumi/</h4>
-            <p>
-              Menangani konsumsi data HTTP JSON dari API BMKG (15 gempa M 5.0+
-              terbaru), proteksi cadangan lokal `gempaterkini.json`, serta
-              klasifikasi warna kedalaman sebelum dirender ke template.
-            </p>
-          </div>
-          <div class="arch-box">
-            <h4>static/json/</h4>
-            <p>
-              Direktori aset statis publik berisi `provinces.json`, statistik
-              `petani_jawa.json`, poligon Jawa (`31–36.geojson`), dan 34 berkas
-              GeoJSON batas provinsi Indonesia di subfolder `province/`.
-            </p>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- Footer -->
-    <footer>
-      <div class="footer-inner">
+    <!-- Editorial Colophon Footer -->
+    <footer class="colophon">
+      <div class="container colophon-inner">
         <div>
-          <strong>Firenze Higa Putra</strong> · Mata Kuliah Sistem Informasi
-          Geografis (Semester 7) · STT Terpadu Nurul Fikri
+          <strong>Firenze Higa Putra</strong> · Sistem Informasi Geografis (Semester 7) · STT Terpadu Nurul Fikri
         </div>
-        <div>
-          Sumber Data: BMKG · BPS Indonesia ·
-          <a
-            href="https://github.com/yusufsyaifudin/wilayah-indonesia"
-            target="_blank"
-            rel="noopener"
-            >yusufsyaifudin/wilayah-indonesia</a
-          >
-          ·
-          <a
-            href="https://github.com/firenzehiga/sistem-informasi-geografis/tree/webgis"
-            target="_blank"
-            rel="noopener"
-            >GitHub (Branch webgis)</a
-          >
+        <div class="colophon-links">
+          <a href="https://github.com/JfrAziz/indonesia-district" target="_blank" rel="noopener">JfrAziz/indonesia-district</a>
+          <a href="https://github.com/yusufsyaifudin/wilayah-indonesia" target="_blank" rel="noopener">wilayah-indonesia</a>
+          <a href="https://github.com/firenzehiga/sistem-informasi-geografis/tree/webgis" target="_blank" rel="noopener">GitHub (webgis)</a>
         </div>
       </div>
     </footer>
 
+    <script src="{% static 'metronic/vendors/leaflet/leaflet.bundle.js' %}"></script>
     <script>
-      // 1. Pratinjau Peta Interaktif di Hero Section
-      const heroMap = L.map("heroMap", {
-        center: [-3.2, 115.5],
-        zoom: 4,
-        scrollWheelZoom: false,
-      });
+      (function () {
+        // Mobile drawer toggle (R-03, R-32, R-39)
+        const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileDrawer = document.getElementById('mobileDrawer');
+        if (mobileBtn && mobileDrawer) {
+          mobileBtn.addEventListener('click', () => {
+            const isOpen = mobileDrawer.classList.toggle('open');
+            mobileBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          });
+          document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && mobileDrawer.classList.contains('open')) {
+              mobileDrawer.classList.remove('open');
+              mobileBtn.setAttribute('aria-expanded', 'false');
+              mobileBtn.focus();
+            }
+          });
+        }
 
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 18,
-        attribution: "&copy; OpenStreetMap",
-      }).addTo(heroMap);
+        // Helper: Crisp Cartographic Teardrop Pin Icon
+        function createAtlasPin(fillColor) {
+          const svg =
+            `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="36" viewBox="0 0 28 38" aria-hidden="true">` +
+            `<path d="M14 1.5C7.1 1.5 1.5 7.1 1.5 14c0 9.4 12.5 22.2 12.5 22.2S26.5 23.4 26.5 14C26.5 7.1 20.9 1.5 14 1.5z" ` +
+            `fill="${fillColor}" stroke="#fcfaf5" stroke-width="2.2" />` +
+            `<circle cx="14" cy="13.5" r="4.3" fill="#fcfaf5" />` +
+            `</svg>`;
+          return L.divIcon({
+            className: 'atlas-pin',
+            html: svg,
+            iconSize: [26, 36],
+            iconAnchor: [13, 36],
+            popupAnchor: [0, -32],
+            tooltipAnchor: [0, -28],
+          });
+        }
 
-      const titikPortal = [
-        {
-          judul: "Kampus A & B STT-NF",
-          sub: "Geometri Leaflet, GeoJSON & Basemap",
-          coords: [-6.36255, 106.844506],
-          url: "{% url 'petatiga' %}",
-          warna: "#6366f1",
-        },
-        {
-          judul: "Jabodetabek Hub",
-          sub: "Peta 5 Kota + Pilih Kota",
-          coords: [-6.2088, 106.8456],
-          url: "{% url 'petadua' %}",
-          warna: "#f59e0b",
-        },
-        {
-          judul: "Pertanian Pulau Jawa",
-          sub: "Peta Tematik Choropleth BPS 2024",
-          coords: [-7.35, 110.2],
-          url: "{% url 'petani_jawa' %}",
-          warna: "#10b981",
-        },
-        {
-          judul: "Jelajah 34 Provinsi",
-          sub: "Klik untuk fokus poligon se-Indonesia",
-          coords: [-1.5, 116.5],
-          url: "{% url 'peta_provinsi' %}",
-          warna: "#0ea5e9",
-        },
-        {
-          judul: "Monitor Gempa BMKG",
-          sub: "Zona Seismik M 5.0+ Real-time",
-          coords: [-4.5, 128.0],
-          url: "{% url 'gempaterkini' %}",
-          warna: "#ef4444",
-        },
-      ];
+        // 1. Hero Atlas Plate Map
+        const heroMap = L.map('heroMap', {
+          center: [-2.5, 117.5],
+          zoom: 4,
+          scrollWheelZoom: false,
+        });
 
-      titikPortal.forEach((t) => {
-        const marker = L.circleMarker(t.coords, {
-          radius: 8,
-          fillColor: t.warna,
-          color: "#ffffff",
-          weight: 2,
-          opacity: 1,
-          fillOpacity: 0.9,
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 18,
+          attribution: '&copy; OpenStreetMap contributors',
         }).addTo(heroMap);
 
-        marker.bindPopup(
-          `<div style="font-family: Inter, sans-serif; min-width: 170px;">` +
-            `<strong style="color: #0f2942; font-size: 13px;">${t.judul}</strong><br>` +
-            `<span style="color: #475569; font-size: 11.5px;">${t.sub}</span><br>` +
-            `<a href="${t.url}" style="display: inline-block; margin-top: 6px; color: #0284c7; font-weight: 600; font-size: 12px; text-decoration: none;">Buka Modul →</a>` +
-            `</div>`,
-        );
-        marker.bindTooltip(t.judul, { direction: "top" });
-      });
-
-      // 2. Logika Filter Kategori & Pencarian Modul
-      let activeFilter = "all";
-      const cards = Array.from(document.querySelectorAll("#cardsGrid .card"));
-      const emptyState = document.getElementById("emptyState");
-      const searchInput = document.getElementById("searchModule");
-
-      function applyFilters() {
-        const q = searchInput.value.trim().toLowerCase();
-        let visibleCount = 0;
-
-        cards.forEach((card) => {
-          const cat = card.dataset.category;
-          const text = (
-            card.innerText +
-            " " +
-            (card.dataset.keywords || "")
-          ).toLowerCase();
-          const matchCat = activeFilter === "all" || cat === activeFilter;
-          const matchSearch = q === "" || text.includes(q);
-          const show = matchCat && matchSearch;
-
-          card.style.display = show ? "flex" : "none";
-          if (show) visibleCount++;
+        const coordReadout = document.getElementById('heroCoordReadout');
+        heroMap.on('mousemove', (e) => {
+          coordReadout.textContent = `${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`;
         });
 
-        emptyState.style.display = visibleCount === 0 ? "block" : "none";
-      }
+        const portalPins = [
+          {
+            title: 'Dashboard Kota Depok',
+            sub: '11 Poligon PostGIS, Radius & UMKM',
+            coords: [-6.395, 106.822],
+            url: "{% url 'dashboard:overview' %}",
+            color: '#b54a27',
+          },
+          {
+            title: 'Kampus A & B STT-NF',
+            sub: 'Geometri Leaflet, Circle 500m & GeoJSON',
+            coords: [-6.36255, 106.844506],
+            url: "{% url 'petatiga' %}",
+            color: '#1b4332',
+          },
+          {
+            title: 'Jabodetabek Hub',
+            sub: '5 Kota Metropolitan & Panel Pilih Kota',
+            coords: [-6.2088, 106.8456],
+            url: "{% url 'petadua' %}",
+            color: '#1b4332',
+          },
+          {
+            title: 'Choropleth Pertanian Jawa',
+            sub: '6 Poligon Provinsi & Data BPS 2024',
+            coords: [-7.35, 110.2],
+            url: "{% url 'petani_jawa' %}",
+            color: '#1b4332',
+          },
+          {
+            title: 'Peta 34 Provinsi Nusantara',
+            sub: 'Lazy-load Poligon GeoJSON se-Indonesia',
+            coords: [-1.5, 116.5],
+            url: "{% url 'peta_provinsi' %}",
+            color: '#1b4332',
+          },
+          {
+            title: 'Monitor Gempa BMKG',
+            sub: 'Zona Seismik M 5.0+ Real-time',
+            coords: [-4.5, 128.0],
+            url: "{% url 'gempaterkini' %}",
+            color: '#b54a27',
+          },
+        ];
 
-      document.querySelectorAll("#filterTabs .filter-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document
-            .querySelectorAll("#filterTabs .filter-btn")
-            .forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          activeFilter = btn.dataset.filter;
-          applyFilters();
+        portalPins.forEach((p) => {
+          const marker = L.marker(p.coords, { icon: createAtlasPin(p.color) })
+            .bindTooltip(`<strong>${p.title}</strong>`, { direction: 'top' })
+            .bindPopup(
+              `<div style="font-family: 'Plus Jakarta Sans', sans-serif; min-width: 185px;">` +
+                `<strong style="color:#1b1a17; font-size:13.5px;">${p.title}</strong><br/>` +
+                `<span style="color:#534e45; font-size:12px;">${p.sub}</span><br/>` +
+                `<a href="${p.url}" style="display:inline-block; margin-top:8px; color:#1b4332; font-weight:600; font-size:12px; text-decoration:underline;">Buka halaman</a>` +
+              `</div>`
+            )
+            .addTo(heroMap);
+          marker.on('popupopen', () => marker.closeTooltip());
         });
-      });
 
-      searchInput.addEventListener("input", applyFilters);
+        const viewPresets = {
+          nusantara: { center: [-2.5, 117.5], zoom: 4 },
+          jawa: { center: [-7.2, 109.8], zoom: 7 },
+          depok: { center: [-6.395, 106.822], zoom: 12 },
+        };
+
+        document.querySelectorAll('.preset-btn[data-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.preset-btn[data-preset]').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            const v = viewPresets[btn.dataset.preset];
+            if (v) heroMap.flyTo(v.center, v.zoom, { duration: 0.65 });
+          });
+        });
+
+        // 2. Spotlight Live PostGIS Depok Map
+        const depokMap = L.map('depokLiveMap', {
+          center: [-6.395, 106.822],
+          zoom: 12,
+          scrollWheelZoom: false,
+        });
+
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 18,
+          attribution: '&copy; OpenStreetMap contributors',
+        }).addTo(depokMap);
+
+        const depokStatusBar = document.getElementById('depokStatusBar');
+        const depokStatusText = document.getElementById('depokStatusText');
+        const btnRetryDepok = document.getElementById('btnRetryDepok');
+        const depokGeoUrl = "{% url 'dashboard:depok_kecamatan_geojson' %}";
+        let depokPolyLayer = null;
+
+        function loadDepokSpotlight() {
+          depokStatusBar.classList.remove('hidden');
+          btnRetryDepok.style.display = 'none';
+          depokStatusText.textContent = 'Mengambil 11 poligon kecamatan dari PostGIS...';
+
+          fetch(depokGeoUrl)
+            .then((r) => {
+              if (!r.ok) throw new Error('HTTP ' + r.status);
+              return r.json();
+            })
+            .then((geojson) => {
+              if (!geojson || !Array.isArray(geojson.features) || geojson.features.length === 0) {
+                depokStatusText.textContent = 'Belum ada poligon Kota Depok di database PostGIS.';
+                return;
+              }
+              if (depokPolyLayer) depokMap.removeLayer(depokPolyLayer);
+              const tones = ['#1b4332', '#2d6a4f', '#40916c'];
+              depokPolyLayer = L.geoJSON(geojson, {
+                style: (feature) => {
+                  const idx = feature.properties.id % tones.length;
+                  return {
+                    color: '#1b4332',
+                    weight: 1.4,
+                    fillColor: tones[idx],
+                    fillOpacity: 0.24,
+                  };
+                },
+                onEachFeature: (feature, layer) => {
+                  const p = feature.properties;
+                  layer.bindTooltip(`<strong>${p.name}</strong>`, { sticky: true });
+                  layer.bindPopup(
+                    `<div style="font-family:'Plus Jakarta Sans',sans-serif; min-width:170px;">` +
+                      `<strong>KEC. ${p.name}</strong><br/>` +
+                      `<span style="font-size:12px;color:#534e45;">ID ${p.id} · UMKM: ${p.umkm_count}</span><br/>` +
+                      `<a href="{% url 'dashboard:overview' %}" style="display:inline-block;margin-top:6px;color:#b54a27;font-weight:600;font-size:12px;">Buka di Dashboard</a>` +
+                    `</div>`
+                  );
+                  layer.on({
+                    mouseover: () => layer.setStyle({ weight: 2.5, fillColor: '#b54a27', fillOpacity: 0.35 }),
+                    mouseout: () => depokPolyLayer.resetStyle(layer),
+                  });
+                },
+              }).addTo(depokMap);
+
+              depokMap.fitBounds(depokPolyLayer.getBounds().pad(0.06));
+              depokStatusBar.classList.add('hidden');
+            })
+            .catch(() => {
+              depokStatusText.textContent = 'Gagal memuat GeoJSON PostGIS Depok. Coba muat ulang.';
+              btnRetryDepok.style.display = 'inline-block';
+            });
+        }
+
+        btnRetryDepok.addEventListener('click', loadDepokSpotlight);
+        loadDepokSpotlight();
+
+        // 3. Directory Filter & Search
+        let activeFilter = 'all';
+        const moduleCards = Array.from(document.querySelectorAll('#moduleGrid .module-card'));
+        const moduleEmpty = document.getElementById('moduleEmpty');
+        const searchInput = document.getElementById('searchModule');
+        const filterButtons = Array.from(document.querySelectorAll('#filterTabs .filter-btn'));
+
+        function applyDirectoryFilter() {
+          const q = searchInput.value.trim().toLowerCase();
+          let shown = 0;
+          moduleCards.forEach((card) => {
+            const cat = card.dataset.category;
+            const hay = (card.innerText + ' ' + (card.dataset.keywords || '')).toLowerCase();
+            const ok = (activeFilter === 'all' || cat === activeFilter) && (q === '' || hay.includes(q));
+            card.style.display = ok ? 'flex' : 'none';
+            if (ok) shown++;
+          });
+          moduleEmpty.style.display = shown === 0 ? 'block' : 'none';
+        }
+
+        filterButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            filterButtons.forEach((b) => {
+              b.classList.remove('active');
+              b.setAttribute('aria-selected', 'false');
+            });
+            btn.classList.add('active');
+            btn.setAttribute('aria-selected', 'true');
+            activeFilter = btn.dataset.filter;
+            applyDirectoryFilter();
+          });
+        });
+
+        searchInput.addEventListener('input', applyDirectoryFilter);
+
+        document.getElementById('btnResetDirectory').addEventListener('click', () => {
+          searchInput.value = '';
+          activeFilter = 'all';
+          filterButtons.forEach((b) => {
+            const isAll = b.dataset.filter === 'all';
+            b.classList.toggle('active', isAll);
+            b.setAttribute('aria-selected', isAll ? 'true' : 'false');
+          });
+          applyDirectoryFilter();
+          searchInput.focus();
+        });
+      })();
     </script>
   </body>
 </html>
