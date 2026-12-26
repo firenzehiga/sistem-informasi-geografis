@@ -1,8 +1,8 @@
 # 🌐 WebGIS dengan Python Web Django Framework
 
-Repositori ini memuat implementasi proyek **WebGIS (Web Geographic Information System)** berbasis framework **Django (MVT Architecture)**, **GeoDjango + PostgreSQL/PostGIS**, **Leaflet.js**, **ApexCharts**, dan **Metronic v9.4.2 Demo 1** untuk mata kuliah **Sistem Informasi Geografis (SIG) - Semester 7**, STT Terpadu Nurul Fikri.
+Repositori ini memuat implementasi proyek **WebGIS (Web Geographic Information System)** berbasis framework **Django (MVT Architecture)**, **GeoDjango + PostgreSQL/PostGIS**, **Leaflet.js**, **MapLibre GL JS**, **ApexCharts**, dan **Metronic v9.4.2 Demo 1** untuk mata kuliah **Sistem Informasi Geografis (SIG) - Semester 7**, STT Terpadu Nurul Fikri.
 
-Proyek ini mencakup seluruh materi praktikum (**Pertemuan 10–13**) hingga **Dashboard WebGIS Project 2** yang memadukan **Analisis UMKM Coffee Shop Depok (K-Means++ `k=3`)**, **Analisis Pemerataan & Uji Radius Faskes Kota Depok (66 faskes resmi Dinkes & SIRS Kemenkes)**, **Analisis Wilayah Indonesia Praktikum 13**, serta **CRUD langsung di dashboard**.
+Proyek ini mencakup seluruh materi praktikum (**Pertemuan 10–13**) hingga **Dashboard WebGIS Project 2** yang memadukan **Analisis UMKM Coffee Shop Depok (`190` kedai, K-Means++ 3-fitur `Silhouette 0,3737`)**, **Analisis Pemerataan & Aksesibilitas Faskes Kota Depok (`124` faskes teraudit: `27` RS, `38` Puskesmas, `59` Klinik)**, **Analisis Wilayah Indonesia Praktikum 13**, **Pencari Lokasi & Rute Jalan Riil (OSRM + Nominatim)**, serta **CRUD langsung di dashboard**.
 
 ---
 
@@ -13,9 +13,10 @@ Proyek ini dibangun secara modular menggunakan 1 Django Project (`webumkm`) dan 
 | Endpoint URL | Modul / App | Materi / Peran | Deskripsi Fitur & Fungsionalitas |
 |:---|:---|:---|:---|
 | `/` | `petaindonesia` | Portal Utama WebGIS | **Landing Page Editorial Atlas**: Beranda interaktif dengan statistik langsung dari PostGIS, pratinjau peta Nusantara & 11 poligon Kota Depok, serta navigasi ke Dashboard WebGIS dan arsip praktikum. |
-| `/dashboard/` | `dashboard` | Project 2 — Modul Wajib UMKM | **Dashboard Analisis UMKM Coffee Shop Depok (`190` kedai):** filter serempak (Kecamatan, Klaster K-Means, Franchise, Harga), KPI + **Intisari Temuan Dinamis**, peta choropleth 4 kelas / 11 wilayah + pin klaster, 2 grafik sinkron, tabel ber-pagination, **CRUD langsung di dashboard** (otomatis `ST_Contains` PostGIS & hitung ulang K-Means++), dan **Accordion Metodologi**. |
-| `/dashboard/faskes/` | `dashboard` | Project 2 — Topik Mandiri Faskes | **Dashboard Analisis Faskes Kota Depok (`66` faskes resmi: `28` RS & `38` Puskesmas):** filter Kecamatan, Jenis, Kelas (`A/B/C/FKTP`), BPJS, & 24 Jam; **Intisari Temuan Dinamis** (menyorot Cipayung & Limo tanpa RS); peta status wilayah + **Mode Uji Radius `1–8 km`** (Haversine + RS terdekat); grafik sinkron; tabel ber-pagination; **CRUD langsung di dashboard**; dan **Accordion Metodologi**. |
+| `/dashboard/` | `dashboard` | Project 2 — Modul Wajib UMKM | **Dashboard Analisis UMKM Coffee Shop Depok (`190` kedai):** 4 KPI + **Ringkasan Data**, filter serempak tepat di atas peta (**multi-checkbox Klaster K-Means** + **Active Filter Chips** `×`), segmentasi 3-fitur (`K0 Kafe Premium`, `K1 Kafe Menengah Favorit`, `K2 Kedai Ekonomis & Rintisan`, Silhouette `0,3737`), peta choropleth 4 kelas / 11 wilayah, 2 grafik sinkron, tabel ber-pagination, **CRUD langsung** (`ST_Contains` & hitung ulang K-Means++), dan **Accordion Metodologi**. |
+| `/dashboard/faskes/` | `dashboard` | Project 2 — Topik Mandiri Faskes | **Dashboard Analisis Faskes Kota Depok (`124` faskes teraudit: `22` RSU, `5` RSK, `38` Puskesmas, `2` Klinik Utama, `57` Klinik Pratama):** 4 KPI + **Ringkasan Data** (termasuk peringkat kecamatan, faskes paling diulas, & non-BPJS), filter tepat di atas peta (**multi-checkbox 5 Jenis Pin** + **Akses Jalan OSM** + **BPJS 100% terverifikasi** + **Active Filter Chips** `×`), peta status RS + **Mode Uji Radius `1–8 km`** (RS & 24 Jam terdekat), grafik sinkron, tabel sortable, **CRUD langsung**, dan **Accordion Metodologi**. |
 | `/dashboard/wilayah/` | `dashboard` | Praktikum 13 | **Dashboard Analisis Wilayah Indonesia:** filter bertingkat Provinsi → Kabupaten/Kota (`34 / 514 / 7.071`), tombol pintas **`Fokus Kota Depok`**, 3 KPI dinamis, grafik Top 10 horizontal, peta marker bertingkat, tabel *Wilayah Induk* & *Ibu Kota Provinsi*, serta **Accordion Metodologi**. |
+| `/dashboard/rute/` | `dashboard` | Modul Pelengkap Aksesibilitas | **Pencari Lokasi & Rute Akses Depok (MapLibre GL JS + CARTO Vector + OSRM + Nominatim):** 3 mode peta GPU WebGL — **Direktori Lokasi** (`124` Faskes & `190` Coffee Shop), **Rute & Waktu Tempuh** (titik asal tetap **Kampus A & B STT-NF**, pencarian alamat **Nominatim**, 3 lokasi terdekat, rute jalan riil OSRM + perbandingan garis lurus Haversine / Rasio Kelokan Jalan), dan **Sebaran Wilayah** (gelembung proporsional 11 kecamatan). |
 | `/welcome/` | `petaindonesia` | Pertemuan 10 (Slide 9) | Endpoint verifikasi awal arsitektur MVT (*Model-View-Template*) dan perutean URL Django. |
 | `/petasatu/` | `petaindonesia` | Pertemuan 10 (Slide 10) | **Peta Dasar Indonesia**: Integrasi Leaflet.js, batas wilayah nusantara, switcher OSM & Esri Satellite, marker DKI Jakarta, dan pendeteksi koordinat klik. |
 | `/petadua/` | `petaindonesia` | Pertemuan 10 (Slide 11) | **Praktikum Mandiri 1 (Peta Jabodetabek)**: Pemetaan 5 kota metropolitan dengan panel kontrol *Pilih Kota* dan animasi `flyTo`. |
@@ -23,7 +24,7 @@ Proyek ini dibangun secara modular menggunakan 1 Django Project (`webumkm`) dan 
 | `/gempabumi/` | `gempabumi` | Pertemuan 10 (Slide 12) | **Praktikum Mandiri 2 (Monitoring Gempa Real-time BMKG)**: API resmi BMKG + *offline fallback*, *CircleMarker* berbasis kedalaman & magnitudo, serta sidebar dua arah. |
 | `/petaindonesia/provinsi/` | `petaindonesia` | Pertemuan 11 (Slide 11) | **Peta 34 Provinsi Indonesia**: Pemuatan `provinces.json`, pencarian real-time, dan muat dinamis poligon GeoJSON per provinsi. *(Shortcut: `/provinsi/`)* |
 | `/petaindonesia/petani_jawa/` | `petaindonesia` | Pertemuan 11 (Slide 12-13) | **Peta Tematik Choropleth Petani Jawa**: 6 poligon provinsi Jawa + data BPS 2024 dengan 5 metrik pewarnaan dinamis. *(Shortcut: `/petani_jawa/`)* |
-| `/admin/` | `petaindonesia` | PostgreSQL & GeoDjango Admin | **Panel Admin PostGIS (`dbwebgis`)**: Manajemen `Provinsi` (`34`), `Kabkota` (`514`), `Kecamatan` (`7.071`, 11 poligon Depok), `KategoriUmkm` (`12`), `Umkm` (`190`), `JenisFaskes` (`3`), dan `Faskes` (`66`). |
+| `/admin/` | `petaindonesia` | PostgreSQL & GeoDjango Admin | **Panel Admin PostGIS (`dbwebgis`)**: Manajemen `Provinsi` (`34`), `Kabkota` (`514`), `Kecamatan` (`7.071`, 11 poligon Depok), `KategoriUmkm` (`12`), `Umkm` (`190`), `JenisFaskes` (`5`), dan `Faskes` (`124`). |
 
 ---
 
@@ -125,8 +126,9 @@ python manage.py runserver
 Akses aplikasi pada peramban melalui URL:
 - **Portal Beranda Utama**: [http://localhost:8000/](http://localhost:8000/)
 - **Dashboard WebGIS — UMKM Coffee Shop Depok (K-Means & CRUD)**: [http://localhost:8000/dashboard/](http://localhost:8000/dashboard/)
-- **Dashboard WebGIS — Faskes Kota Depok (66 Faskes Resmi, Uji Radius & CRUD)**: [http://localhost:8000/dashboard/faskes/](http://localhost:8000/dashboard/faskes/)
+- **Dashboard WebGIS — Faskes Kota Depok (124 Faskes Teraudit, Uji Radius & CRUD)**: [http://localhost:8000/dashboard/faskes/](http://localhost:8000/dashboard/faskes/)
 - **Dashboard WebGIS — Analisis Wilayah Indonesia (Praktikum 13)**: [http://localhost:8000/dashboard/wilayah/](http://localhost:8000/dashboard/wilayah/)
+- **Dashboard WebGIS — Pencari Lokasi & Rute Akses Depok (OSRM & Nominatim)**: [http://localhost:8000/dashboard/rute/](http://localhost:8000/dashboard/rute/)
 - **Arsip Peta Praktikum 10 & 11**: `/petasatu/`, `/petadua/`, `/petatiga/`, `/gempabumi/`, `/petaindonesia/provinsi/`, `/petaindonesia/petani_jawa/`
 
 ---
@@ -134,7 +136,8 @@ Akses aplikasi pada peramban melalui URL:
 ## 🙏 Kredit & Sumber Data
 - **Data Spasial Batas Wilayah Provinsi (GeoJSON)**: [Yusuf Syaifudin (@yusufsyaifudin/wilayah-indonesia)](https://github.com/yusufsyaifudin/wilayah-indonesia).
 - **Poligon 11 Kecamatan Kota Depok (Dissolve Kelurahan)**: [JfrAziz/indonesia-district](https://github.com/JfrAziz/indonesia-district).
-- **Data Fasilitas Kesehatan Kota Depok (66 Faskes Resmi)**: Dinas Kesehatan Kota Depok (`dinkes.depok.go.id`) & SIRS Online Kementerian Kesehatan RI (`sirs.kemkes.go.id`).
+- **Data Fasilitas Kesehatan Kota Depok (`124` Faskes Teraudit, `Data_Faskes_Depok_Final.xlsx`)**: Dinas Kesehatan Kota Depok (`dinkes.depok.go.id`), SIRS Online Kementerian Kesehatan RI (`sirs.kemkes.go.id`), pemetaan klinik kelompok, audit Google Maps (Scrape.ly), serta klasifikasi jalan publik OpenStreetMap (Overpass).
+- **Routing & Geocoding (`/dashboard/rute/`)**: OSRM (*Open Source Routing Machine*), OpenStreetMap Nominatim, CARTO Positron / Dark Matter, dan MapLibre GL JS.
 - **Data UMKM Coffee Shop Kota Depok**: Survei kolaboratif kelas SIG STT-NF (Google Maps, 239 baris mentah → 190 titik valid Depok).
 - **Data Gempa Bumi & Statistik Pertanian**: BMKG & BPS Republik Indonesia.
 

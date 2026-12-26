@@ -154,8 +154,12 @@ class Faskes(models.Model):
     alamat = models.TextField(default='', blank=True)
     latitude = models.FloatField(default=0)
     longitude = models.FloatField(default=0)
-    status_bpjs = models.BooleanField(default=True)
+    status_bpjs = models.BooleanField(default=True, blank=True, null=True)
     igd_24_jam = models.BooleanField(default=False)
+    rating = models.FloatField(default=None, blank=True, null=True)
+    jml_review = models.IntegerField(default=0, blank=True, null=True)
+    akses_jalan = models.CharField(max_length=30, default='', blank=True)
+    kelas_jalan_osm = models.CharField(max_length=120, default='', blank=True)
     sumber_referensi = models.CharField(max_length=200, default='', blank=True)
     lokasi_geometry = models.PointField(srid=4326, blank=True, null=True)
 

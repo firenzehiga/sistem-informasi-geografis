@@ -18,9 +18,9 @@ DEPOK_REGENCY_ID = 3276
 DEFAULT_XLSX = Path(settings.BASE_DIR).parent / 'UMKM_CoffeeShop_Depok.xlsx'
 
 CLUSTER_LABELS = {
-    0: 'Unggulan & Strategis',
-    1: 'Lingkungan Populer',
-    2: 'Prioritas Peningkatan Kualitas',
+    0: 'Kafe Premium',
+    1: 'Kafe Menengah Favorit',
+    2: 'Kedai Ekonomis & Rintisan',
 }
 
 KATEGORI_NORMALIZE = {
@@ -410,28 +410,26 @@ class Command(BaseCommand):
             rec['weighted_rating_w'] = wr_w
             raw_features.append(
                 [
-                    wr_w,
+                    float(rec['rating']),
                     rec['log_review'],
                     float(rec['kategori_harga']),
-                    float(rec['lokasi_jalan']),
                 ]
             )
 
-        # Tahap 3: Standarisasi Z-Score
-        feat_names = ['weighted_rating', 'log1p_review', 'kategori_harga', 'lokasi_jalan']
-        means = [statistics.mean(f[d] for f in raw_features) for d in range(4)]
-        stds = [statistics.pstdev(f[d] for f in raw_features) or 1.0 for d in range(4)]
-        z_vectors = [[(f[d] - means[d]) / stds[d] for d in range(4)] for f in raw_features]
+        # Tahap 3: Standarisasi Z-Score (3 Fitur Segmentasi Bisnis: Rating, ln(1+Review), Harga)
+        feat_names = ['rating', 'log1p_review', 'kategori_harga']
+        means = [statistics.mean(f[d] for f in raw_features) for d in range(3)]
+        stds = [statistics.pstdev(f[d] for f in raw_features) or 1.0 for d in range(3)]
+        z_vectors = [[(f[d] - means[d]) / stds[d] for d in range(3)] for f in raw_features]
 
         # Tahap 4: K-Means++ (k=3, seed=42) + Evaluasi
         raw_labels, raw_centroids, wcss, n_iter = _kmeans_plus_plus(z_vectors, k=3, seed=42)
         sil_score = _silhouette_score(z_vectors, raw_labels, k=3)
 
-        # Urutkan klaster secara deterministik:
-        # Klaster 0 (Unggulan & Strategis) memiliki skor tertinggi pada (z_weighted_rating + z_log_review + 0.5*z_jalan)
+        # Urutkan klaster secara deterministik: K0 = Premium, K1 = Menengah Favorit, K2 = Ekonomis & Rintisan
         cluster_rank = sorted(
             range(3),
-            key=lambda c: raw_centroids[c][0] + raw_centroids[c][1] + 0.5 * raw_centroids[c][3],
+            key=lambda c: 1.2 * raw_centroids[c][2] + 0.8 * raw_centroids[c][1] + 0.5 * raw_centroids[c][0],
             reverse=True,
         )
         remap = {old_c: new_c for new_c, old_c in enumerate(cluster_rank)}

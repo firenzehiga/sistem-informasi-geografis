@@ -31,13 +31,14 @@ JALAN_LABELS = {
 }
 
 CLUSTER_META = {
-    0: 'Unggulan & Strategis',
-    1: 'Lingkungan Populer',
-    2: 'Prioritas Peningkatan Kualitas',
+    0: 'Kafe Premium',
+    1: 'Kafe Menengah Favorit',
+    2: 'Kedai Ekonomis & Rintisan',
 }
 
-KELAS_FASKES_CHOICES = ['Kelas A', 'Kelas B', 'Kelas C', 'Kelas D', 'FKTP']
+KELAS_FASKES_CHOICES = ['Kelas A', 'Kelas B', 'Kelas C', 'Kelas D', 'Klinik Utama', 'FKTP']
 KEPEMILIKAN_CHOICES = ['Pemerintah', 'Swasta']
+AKSES_JALAN_CHOICES = ['Jalan Raya', 'Sedang', 'Gang']
 
 
 def _depok_kecamatan_list():
@@ -108,13 +109,14 @@ def faskes(request):
     context = {
         'active_menu': 'faskes',
         'page_title': 'Analisis Faskes Kota Depok',
-        'page_subtitle': 'Pemerataan 28 Rumah Sakit dan 38 Puskesmas resmi Dinkes Depok, uji jangkauan radius, dan CRUD PostGIS',
+        'page_subtitle': 'Pemerataan 27 Rumah Sakit, 38 Puskesmas resmi Dinkes Depok, & 59 Klinik, uji radius 1-8 km, akses jalan OSM, dan CRUD PostGIS',
         'stats': _base_stats(),
         'depok_kecs': depok_kecs,
         'depok_kecs_json': json.dumps(depok_kecs),
         'jenis_list': jenis_list,
         'kelas_choices': KELAS_FASKES_CHOICES,
         'kepemilikan_choices': KEPEMILIKAN_CHOICES,
+        'akses_jalan_choices': AKSES_JALAN_CHOICES,
     }
     return render(request, 'dashboard/faskes.html', context)
 
@@ -130,6 +132,17 @@ def wilayah(request):
         'provinces': provinces,
     }
     return render(request, 'dashboard/wilayah.html', context)
+
+
+def rute(request):
+    """Pencari Lokasi, Rute Jalan Riil (OSRM) & Ringkasan Sebaran Wilayah Kota Depok."""
+    context = {
+        'active_menu': 'rute',
+        'page_title': 'Pencari Lokasi & Rute Akses Depok',
+        'page_subtitle': 'Pencarian direktori 124 Faskes & 190 UMKM Depok, estimasi rute jalan riil, dan ringkasan sebaran per kecamatan',
+        'stats': _base_stats(),
+    }
+    return render(request, 'dashboard/rute.html', context)
 
 
 # Redirect mulus dari rute lama ke dashboard terpadu
@@ -153,6 +166,7 @@ def api_umkm_analisis(request):
     """Endpoint analisis UMKM Depok: menyuplai KPI, choropleth, grafik, pin klaster, dan tabel secara sinkron."""
     kecamatan_id = request.GET.get('kecamatan_id', '').strip()
     klaster = request.GET.get('klaster', '').strip()
+    klasters_raw = request.GET.get('klasters', '').strip()
     kategori_id = request.GET.get('kategori_id', '').strip()
     harga = request.GET.get('harga', '').strip()
 
@@ -164,7 +178,13 @@ def api_umkm_analisis(request):
         if selected_kec:
             qs = qs.filter(kecamatan=selected_kec)
 
-    if klaster in ('0', '1', '2'):
+    if klasters_raw == 'none':
+        qs = qs.none()
+    elif klasters_raw:
+        parsed_k = [int(x) for x in klasters_raw.split(',') if x.strip() in ('0', '1', '2')]
+        if parsed_k:
+            qs = qs.filter(klaster__in=parsed_k)
+    elif klaster in ('0', '1', '2'):
         qs = qs.filter(klaster=int(klaster))
 
     if kategori_id.isdigit():
@@ -300,56 +320,58 @@ def api_umkm_analisis(request):
             }
         ]
     elif selected_kec:
+        # Hitung peringkat kecamatan & rata-rata kota Depok dari seluruh UMKM
+        all_umkm_qs = Umkm.objects.all()
+        city_avg_rating = round(all_umkm_qs.aggregate(avg=Avg('rating'))['avg'] or 0, 2)
+        all_kec_rank = list(
+            all_umkm_qs.values('kecamatan_id')
+            .annotate(total=Count('id'))
+            .order_by('-total', 'kecamatan_id')
+        )
+        rank_pos = next((idx + 1 for idx, r in enumerate(all_kec_rank) if r['kecamatan_id'] == selected_kec.id), '-')
+        rating_cmp = 'di atas' if avg_rating > city_avg_rating else ('setara' if avg_rating == city_avg_rating else 'di bawah')
+
+        most_reviewed = max(items, key=lambda u: (u.jml_review or 0, u.rating or 0))
         top_cat_name = bar_chart['labels'][0] if bar_chart['labels'] else '-'
         top_cat_val = bar_chart['values'][0] if bar_chart['values'] else 0
+        main_road_cnt = sum(1 for u in items if u.lokasi_jalan in (1, 2, 4, 6))
+        main_road_pct = round(main_road_cnt / total * 100) if total else 0
+
         umkm_insights = [
             {
-                'tag': f'Profil Kec. {selected_kec.name}',
-                'headline': f'{total} kedai dengan rata-rata rating {avg_rating:.2f} / 5.0',
-                'detail': f'Terdiri dari {k0_c} K0 Unggulan, {k1_c} K1 Kafe Rumahan, dan {k2_c} K2 Prioritas Kualitas.',
+                'tag': f'Posisi Kec. {selected_kec.name}',
+                'headline': f'Peringkat #{rank_pos} dari 11 kecamatan ({total} kedai)',
+                'detail': f'Rata-rata rating {avg_rating:.2f} ({rating_cmp} rata-rata Depok {city_avg_rating:.2f}); terdiri dari {k0_c} K0, {k1_c} K1, dan {k2_c} K2.',
             },
             {
-                'tag': 'Komposisi Usaha',
-                'headline': f'Didominasi {top_cat_name} ({top_cat_val} kedai)',
-                'detail': f'{indep_pct:.0f}% usaha independen dan {mid_price_pct:.0f}% berada di segmen harga Rp25-50rb.',
+                'tag': 'Kedai Paling Diulas',
+                'headline': f'{most_reviewed.nama} ({(most_reviewed.jml_review or 0):,} ulasan, ★ {most_reviewed.rating})',
+                'detail': f'Kategori terbanyak di kecamatan ini adalah {top_cat_name} ({top_cat_val} kedai), dengan {mid_price_pct:.0f}% di kisaran Rp25-50rb.',
             },
             {
-                'tag': 'Catatan Evaluasi',
-                'headline': (
-                    'Belum ada kafe unggulan jalan utama (K0 = 0)'
-                    if k0_c == 0
-                    else (
-                        f'{k2_c} kedai perlu peningkatan mutu (K2)'
-                        if k2_c > 0
-                        else 'Kualitas merata tanpa kedai K2 Prioritas'
-                    )
-                ),
-                'detail': (
-                    f'Kec. {selected_kec.name} potensial untuk konsep kafe unggulan baru dengan standar layanan tinggi.'
-                    if k0_c == 0
-                    else f'Total {total_reviews:,} ulasan pelanggan (median {median_reviews:,} ulasan per kedai).'
-                ),
+                'tag': 'Lokasi Jalan & Segmen',
+                'headline': f'{indep_pct:.0f}% kedai independen · {main_road_pct}% di jalan utama/arteri',
+                'detail': f'Segmen bisnis di kecamatan ini: {k0_c} K0 Premium, {k1_c} K1 Menengah Favorit, dan {k2_c} K2 Ekonomis/Rintisan.',
             },
         ]
     else:
-        # Cari kecamatan paling jarang dari seluruh Depok saat filter default
         low_dist_name = district_counts_qs[len(district_counts_qs) - 1]['kecamatan__name'] if district_counts_qs else '-'
         low_dist_count = district_counts_qs[len(district_counts_qs) - 1]['total'] if district_counts_qs else 0
         umkm_insights = [
             {
-                'tag': 'Kepadatan & Peluang',
-                'headline': f'{top_dist_name} terpadat ({top_dist_count} kedai) vs {low_dist_name} terendah ({low_dist_count})',
-                'detail': f'Konsentrasi pasar menumpuk di pusat kampus dan kota; {low_dist_name} menunjukkan ruang ekspansi paling terbuka.',
+                'tag': 'Sebaran Wilayah',
+                'headline': f'Menumpuk di {top_dist_name} ({top_dist_count} kedai), paling sedikit di {low_dist_name} ({low_dist_count})',
+                'detail': f'Dari {len(district_counts_qs)} kecamatan tersaring, kedai kopi terkonsentrasi di sekitar kampus dan pusat kota.',
             },
             {
-                'tag': 'Karakter Pasar Depok',
-                'headline': f'{indep_pct:.1f}% kedai independen, {mid_price_pct:.1f}% harga Rp25-50rb',
-                'detail': f'Pasar dikuasai UMKM lokal non-franchise dengan standar kepuasan tinggi (rata-rata rating {avg_rating:.2f}).',
+                'tag': 'Karakter Pasar',
+                'headline': f'Didominasi kedai lokal independen ({indep_pct:.1f}%)',
+                'detail': f'Bukan dikuasai franchise besar, dengan mayoritas harga berada di kelas menengah Rp25-50rb ({mid_price_pct:.1f}%).',
             },
             {
-                'tag': 'Temuan K-Means (k=3)',
-                'headline': f'{k1_c} kafe rumahan (K1, {k1_rating:.2f}) ungguli {k2_c} kedai jalan ramai (K2, {k2_rating:.2f})',
-                'detail': 'Lokasi jalan besar tidak otomatis menjamin rating bagus; klaster K2 menjadi prioritas peningkatan kualitas.',
+                'tag': 'Segmentasi K-Means (k=3)',
+                'headline': f'K1 Menengah Favorit ({k1_c} kedai, ★ {k1_rating:.2f}) jadi tulang punggung pasar',
+                'detail': f'K0 Kafe Premium ({k0_c} kedai, >Rp50rb) paling ramai ulasan, sedangkan K2 Ekonomis & Rintisan ({k2_c} kedai, ★ {k2_rating:.2f}) masih perlu eksposur.',
             },
         ]
 
@@ -497,6 +519,56 @@ def api_detect_kecamatan(request):
     return JsonResponse({'found': True, 'id': kec.id, 'name': kec.name})
 
 
+@require_GET
+def api_geocode(request):
+    """Geocoding alamat/lokasi sekitar Depok memakai OpenStreetMap Nominatim."""
+    import urllib.parse
+    import urllib.request
+
+    q = request.GET.get('q', '').strip()
+    if len(q) < 2:
+        return JsonResponse({'results': [], 'error': 'Masukkan minimal 2 karakter alamat.'}, status=400)
+
+    search_q = q if ('depok' in q.lower() or 'jakarta' in q.lower() or 'lenteng' in q.lower()) else f'{q}, Depok'
+    params = urllib.parse.urlencode(
+        {
+            'q': search_q,
+            'format': 'jsonv2',
+            'limit': 5,
+            'countrycodes': 'id',
+            'viewbox': '106.68,-6.50,106.95,-6.28',
+            'bounded': 0,
+            'accept-language': 'id',
+        }
+    )
+    url = f'https://nominatim.openstreetmap.org/search?{params}'
+    req = urllib.request.Request(
+        url,
+        headers={'User-Agent': 'WebGIS-Depok-STTNF/1.0 (Praktikum SIG STT Terpadu Nurul Fikri)'},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            raw = json.loads(resp.read().decode('utf-8'))
+        results = []
+        for item in raw[:5]:
+            disp = item.get('display_name', '')
+            short = ', '.join([p.strip() for p in disp.split(',')[:3]])
+            results.append(
+                {
+                    'short_name': short or disp,
+                    'display_name': disp,
+                    'lat': round(float(item['lat']), 6),
+                    'lng': round(float(item['lon']), 6),
+                }
+            )
+        return JsonResponse({'results': results})
+    except Exception:
+        return JsonResponse(
+            {'results': [], 'error': 'Layanan pencarian alamat Nominatim sedang sibuk. Coba klik langsung di peta.'},
+            status=502,
+        )
+
+
 @require_POST
 def api_umkm_create(request):
     """Tambah coffee shop baru langsung dari dashboard lalu hitung ulang klaster K-Means."""
@@ -589,10 +661,12 @@ def api_umkm_delete(request, umkm_id):
 # ==============================================================================
 
 def api_faskes_analisis(request):
-    """Endpoint analisis Faskes Depok: KPI, 3 intisari dinamis, kesiapan 11 kecamatan, grafik, pin, dan tabel."""
+    """Endpoint analisis Faskes Depok (124 faskes): KPI, 3 intisari dinamis, kesiapan 11 kecamatan, grafik, pin, dan tabel."""
     kecamatan_id = request.GET.get('kecamatan_id', '').strip()
     jenis_id = request.GET.get('jenis_id', '').strip()
+    jenis_ids_raw = request.GET.get('jenis_ids', '').strip()
     kelas = request.GET.get('kelas', '').strip()
+    akses_jalan = request.GET.get('akses_jalan', '').strip()
     bpjs = request.GET.get('bpjs', '').strip()
     igd = request.GET.get('igd', '').strip()
     kepemilikan = request.GET.get('kepemilikan', '').strip()
@@ -605,16 +679,27 @@ def api_faskes_analisis(request):
         if selected_kec:
             qs = qs.filter(kecamatan=selected_kec)
 
-    if jenis_id.isdigit():
+    if jenis_ids_raw == 'none':
+        qs = qs.none()
+    elif jenis_ids_raw:
+        parsed_ids = [int(x) for x in jenis_ids_raw.split(',') if x.strip().isdigit()]
+        if parsed_ids:
+            qs = qs.filter(jenis_faskes_id__in=parsed_ids)
+    elif jenis_id.isdigit():
         qs = qs.filter(jenis_faskes_id=int(jenis_id))
 
     if kelas:
         qs = qs.filter(kelas_faskes=kelas)
 
+    if akses_jalan:
+        qs = qs.filter(akses_jalan=akses_jalan)
+
     if bpjs == '1':
         qs = qs.filter(status_bpjs=True)
     elif bpjs == '0':
         qs = qs.filter(status_bpjs=False)
+    elif bpjs == 'unknown':
+        qs = qs.filter(status_bpjs__isnull=True)
 
     if igd == '1':
         qs = qs.filter(igd_24_jam=True)
@@ -631,10 +716,26 @@ def api_faskes_analisis(request):
     rsk_count = sum(1 for f in items if f.jenis_faskes.nama == 'RS Khusus')
     rs_total = rsu_count + rsk_count
     puskesmas_count = sum(1 for f in items if f.jenis_faskes.nama == 'Puskesmas')
-    bpjs_count = sum(1 for f in items if f.status_bpjs)
+    klinik_count = sum(1 for f in items if 'klinik' in f.jenis_faskes.nama.lower())
+    bpjs_count = sum(1 for f in items if f.status_bpjs is True)
+    bpjs_non_count = sum(1 for f in items if f.status_bpjs is False)
+    bpjs_unknown_count = sum(1 for f in items if f.status_bpjs is None)
+    bpjs_verified = bpjs_count + bpjs_non_count
     igd_count = sum(1 for f in items if f.igd_24_jam)
-    pemerintah_count = sum(1 for f in items if f.status_kepemilikan == 'Pemerintah')
-    swasta_count = total - pemerintah_count
+    jalan_raya_count = sum(1 for f in items if f.akses_jalan == 'Jalan Raya')
+    jalan_sedang_count = sum(1 for f in items if f.akses_jalan == 'Sedang')
+    pemerintah_items = [f for f in items if f.status_kepemilikan == 'Pemerintah']
+    swasta_items = [f for f in items if f.status_kepemilikan != 'Pemerintah']
+    pemerintah_count = len(pemerintah_items)
+    swasta_count = len(swasta_items)
+
+    rated_items = [f.rating for f in items if f.rating is not None]
+    avg_rating = round(sum(rated_items) / len(rated_items), 2) if rated_items else 0.0
+    total_reviews = sum(f.jml_review or 0 for f in items)
+    pem_ratings = [f.rating for f in pemerintah_items if f.rating is not None]
+    swa_ratings = [f.rating for f in swasta_items if f.rating is not None]
+    avg_rating_pemerintah = round(sum(pem_ratings) / len(pem_ratings), 2) if pem_ratings else 0.0
+    avg_rating_swasta = round(sum(swa_ratings) / len(swa_ratings), 2) if swa_ratings else 0.0
 
     # Hitungan choropleth per kecamatan berdasarkan filter aktif
     district_counts_qs = (
@@ -658,8 +759,9 @@ def api_faskes_analisis(request):
         flist = by_kec_all[k.id]
         k_rs = sum(1 for x in flist if 'rs ' in x.jenis_faskes.nama.lower())
         k_pkm = sum(1 for x in flist if x.jenis_faskes.nama == 'Puskesmas')
+        k_kln = sum(1 for x in flist if 'klinik' in x.jenis_faskes.nama.lower())
         k_igd = sum(1 for x in flist if x.igd_24_jam)
-        k_bpjs = sum(1 for x in flist if x.status_bpjs)
+        k_bpjs = sum(1 for x in flist if x.status_bpjs is True)
         if k_rs == 0:
             status = 'Prioritas (Tanpa RS)'
             kecamatan_tanpa_rs.append(k.name)
@@ -674,6 +776,7 @@ def api_faskes_analisis(request):
                 'total': len(flist),
                 'rs_count': k_rs,
                 'pkm_count': k_pkm,
+                'klinik_count': k_kln,
                 'igd_count': k_igd,
                 'bpjs_count': k_bpjs,
                 'status': status,
@@ -681,30 +784,7 @@ def api_faskes_analisis(request):
         )
     district_readiness.sort(key=lambda r: (-r['total'], r['name']))
 
-    # Grafik 1: Sebaran per Kecamatan (default) atau Komposisi Kelas Faskes (saat 1 kecamatan dipilih)
-    if selected_kec:
-        kelas_counts = {}
-        for f in items:
-            kelas_counts[f.kelas_faskes] = kelas_counts.get(f.kelas_faskes, 0) + 1
-        ordered_kelas = [k for k in KELAS_FASKES_CHOICES if k in kelas_counts]
-        bar_chart = {
-            'title': f'Komposisi Kelas Faskes di Kec. {selected_kec.name}',
-            'subtitle': 'Distribusi tingkatan rujukan (RS Kelas A/B/C dan FKTP Puskesmas)',
-            'labels': ordered_kelas,
-            'values': [kelas_counts[k] for k in ordered_kelas],
-        }
-    else:
-        # Tampilkan seluruh 11 kecamatan agar kecamatan minim seperti Limo & Cipayung tetap terlihat kontrasnya
-        counts_by_name = {r['kecamatan__name']: r['total'] for r in district_counts_qs}
-        sorted_kecs = sorted(depok_kecs, key=lambda k: (-counts_by_name.get(k.name, 0), k.name))
-        bar_chart = {
-            'title': 'Sebaran Faskes di 11 Kecamatan Depok',
-            'subtitle': 'Membandingkan kelengkapan fasilitas dari kecamatan terpadat hingga terendah',
-            'labels': [k.name for k in sorted_kecs],
-            'values': [counts_by_name.get(k.name, 0) for k in sorted_kecs],
-        }
-
-    # Grafik 2: Proporsi Jenis Faskes
+    # Grafik 1: Sebaran 11 Kecamatan (default) atau Komposisi 5 Jenis Faskes (saat 1 kecamatan dipilih)
     all_jenis = list(JenisFaskes.objects.annotate(total=Count('faskes')).order_by('id').values('id', 'nama', 'total'))
     jenis_counts_filtered = {}
     for f in items:
@@ -718,11 +798,30 @@ def api_faskes_analisis(request):
         for j in all_jenis
     ]
 
-    # 3 Intisari Temuan Dinamis untuk Presentasi
+    if selected_kec:
+        present_jenis = [j for j in jenis_summary if j['total'] > 0]
+        bar_chart = {
+            'title': f'Komposisi Jenis Faskes di Kec. {selected_kec.name}',
+            'subtitle': 'Sebaran RS, Puskesmas, dan Klinik pada kecamatan terpilih',
+            'labels': [j['nama'] for j in present_jenis],
+            'values': [j['total'] for j in present_jenis],
+        }
+    else:
+        counts_by_name = {r['kecamatan__name']: r['total'] for r in district_counts_qs}
+        sorted_kecs = sorted(depok_kecs, key=lambda k: (-counts_by_name.get(k.name, 0), k.name))
+        bar_chart = {
+            'title': 'Sebaran Faskes di 11 Kecamatan Depok',
+            'subtitle': 'Membandingkan total RS, Puskesmas, dan Klinik dari terpadat hingga terendah',
+            'labels': [k.name for k in sorted_kecs],
+            'values': [counts_by_name.get(k.name, 0) for k in sorted_kecs],
+        }
+
+    # 3 Intisari Temuan Dinamis untuk Presentasi & Laporan
     top_dist_name = district_counts_qs[0]['kecamatan__name'] if district_counts_qs else '-'
     top_dist_count = district_counts_qs[0]['total'] if district_counts_qs else 0
-    bpjs_pct = round(bpjs_count / total * 100, 1) if total else 0.0
+    bpjs_pct = round(bpjs_count / bpjs_verified * 100, 1) if bpjs_verified else 0.0
     igd_pct = round(igd_count / total * 100, 1) if total else 0.0
+    jr_pct = round(jalan_raya_count / total * 100, 1) if total else 0.0
 
     if total == 0:
         insights = [
@@ -734,53 +833,108 @@ def api_faskes_analisis(request):
         ]
     elif selected_kec:
         sel_ready = next((r for r in district_readiness if r['id'] == selected_kec.id), None)
+        rank_pos = next((idx + 1 for idx, r in enumerate(district_readiness) if r['id'] == selected_kec.id), '-')
         status_txt = sel_ready['status'] if sel_ready else '-'
+        city_rated = [f.rating for f in all_faskes if f.rating is not None]
+        city_avg_f = round(sum(city_rated) / len(city_rated), 2) if city_rated else 0.0
+        cmp_txt = 'di atas' if avg_rating > city_avg_f else ('setara' if avg_rating == city_avg_f else 'di bawah')
+
+        most_rev_f = max(items, key=lambda f: (f.jml_review or 0, f.rating or 0))
+        rated_f_objs = [f for f in items if f.rating is not None]
+        credible_rated = [f for f in rated_f_objs if (f.jml_review or 0) >= 50] or rated_f_objs
+        best_f = max(credible_rated, key=lambda f: (f.rating, f.jml_review or 0)) if credible_rated else None
+        non_bpjs_names = [f.nama for f in items if f.status_bpjs is False]
+
+        if non_bpjs_names:
+            listed = ', '.join(non_bpjs_names[:2]) + (f' (+{len(non_bpjs_names) - 2} lainnya)' if len(non_bpjs_names) > 2 else '')
+            bpjs_kec_detail = f'Non-BPJS di sini ({len(non_bpjs_names)}): {listed}.'
+        else:
+            bpjs_kec_detail = f'Seluruh {bpjs_count} faskes tersaring di Kec. {selected_kec.name} menerima BPJS Kesehatan.'
+
         insights = [
             {
-                'tag': f'Status Kec. {selected_kec.name}',
-                'headline': f'{total} faskes tersaring (Status Wilayah: {status_txt})',
-                'detail': f'Terdiri dari {rsu_count} RS Umum, {rsk_count} RS Khusus, dan {puskesmas_count} Puskesmas.',
+                'tag': f'Posisi Kec. {selected_kec.name}',
+                'headline': f'Peringkat #{rank_pos} dari 11 kecamatan (Status RS: {status_txt})',
+                'detail': f'Rata-rata rating {avg_rating:.2f} ({cmp_txt} rata-rata Depok {city_avg_f:.2f}); {rs_total} RS ({rsu_count} RSU, {rsk_count} RSK), {puskesmas_count} Puskesmas, {klinik_count} Klinik.',
             },
             {
-                'tag': 'Cakupan BPJS & Darurat',
-                'headline': f'{bpjs_count} menerima BPJS ({bpjs_pct:.0f}%) · {igd_count} layanan 24 Jam',
-                'detail': f'Kepemilikan: {pemerintah_count} fasilitas Pemerintah dan {swasta_count} Swasta.',
-            },
-            {
-                'tag': 'Rekomendasi Spasial',
-                'headline': (
-                    'Wilayah tanpa RS: warga bergantung pada rujukan kecamatan tetangga'
-                    if rs_total == 0
-                    else 'Gunakan mode Uji Radius di peta untuk cek jarak ke RS terdekat'
-                ),
+                'tag': 'Faskes Paling Diulas',
+                'headline': f'{most_rev_f.nama} ({(most_rev_f.jml_review or 0):,} ulasan, ★ {most_rev_f.rating})',
                 'detail': (
-                    f'Klik sembarang titik di Kec. {selected_kec.name} pada peta untuk mengukur jarak riil ke RS/IGD terdekat.'
+                    f'Rating tertinggi di sini: {best_f.nama} (★ {best_f.rating}, {(best_f.jml_review or 0):,} ulasan).'
+                    if best_f and best_f.id != most_rev_f.id
+                    else f'Sekaligus memiliki rating tertinggi di kecamatan ini ({most_rev_f.jenis}, {most_rev_f.akses_jalan}).'
                 ),
+            },
+            {
+                'tag': 'Kepemilikan & Status BPJS',
+                'headline': f'{swasta_count} Swasta vs {pemerintah_count} Pemerintah · {bpjs_pct:.0f}% BPJS',
+                'detail': bpjs_kec_detail,
             },
         ]
     else:
+        # Kartu 1: Pemerataan Rumah Sakit (1 topik, 1 kesimpulan jelas)
         tanpa_rs_label = ', '.join(kecamatan_tanpa_rs) if kecamatan_tanpa_rs else 'Tidak ada'
-        non_bpjs_names = [f.nama for f in items if not f.status_bpjs][:3]
-        non_bpjs_note = (
-            f'Non-BPJS: {", ".join(non_bpjs_names)}.'
-            if non_bpjs_names
-            else 'Seluruh faskes tersaring menerima BPJS Kesehatan.'
-        )
+        tanpa_rs_rows = [r for r in district_readiness if r['rs_count'] == 0]
+        if tanpa_rs_rows:
+            most_vuln = min(tanpa_rs_rows, key=lambda r: (r['igd_count'], r['total']))
+            rs_headline = f'Belum merata: {tanpa_rs_label} belum punya RS'
+            rs_detail = (
+                f'Terbanyak di {top_dist_name} ({top_dist_count} faskes), sedangkan {most_vuln["name"]} paling terbatas '
+                f'(0 RS dan baru {most_vuln["igd_count"]} dari {most_vuln["total"]} faskes buka 24 jam).'
+            )
+        else:
+            rs_headline = f'Seluruh kecamatan sudah memiliki Rumah Sakit'
+            rs_detail = f'Jumlah terbanyak berada di {top_dist_name} ({top_dist_count} faskes).'
+
+        # Kartu 2: Pola Lokasi Jalan (1 topik saja, jangan dicampur jam buka)
+        rs_items_f = [f for f in items if 'rs ' in f.jenis_faskes.nama.lower()]
+        pkm_items_f = [f for f in items if f.jenis_faskes.nama == 'Puskesmas']
+        if rs_items_f and pkm_items_f:
+            rs_jr_pct = round(sum(1 for f in rs_items_f if f.akses_jalan == 'Jalan Raya') / len(rs_items_f) * 100)
+            pkm_sd_pct = round(sum(1 for f in pkm_items_f if f.akses_jalan == 'Sedang') / len(pkm_items_f) * 100)
+            road_headline = 'RS terpusat di Jalan Raya, Puskesmas di permukiman'
+            road_detail = f'{rs_jr_pct}% RS berdiri di koridor Jalan Raya untuk akses kendaraan/ambulans, sedangkan {pkm_sd_pct}% Puskesmas masuk permukiman warga.'
+        else:
+            road_headline = f'{jalan_raya_count} di Jalan Raya, {jalan_sedang_count} di jalan permukiman'
+            road_detail = f'Sebanyak {jr_pct:.1f}% faskes tersaring berada di koridor jalan utama agar mudah dijangkau kendaraan.'
+
+        # Kartu 3: Cakupan BPJS (1 topik saja, jangan dicampur rating)
+        rs_non_bpjs = sum(1 for f in items if f.status_bpjs is False and 'rs ' in f.jenis_faskes.nama.lower())
+        kln_non_bpjs = sum(1 for f in items if f.status_bpjs is False and 'klinik' in f.jenis_faskes.nama.lower())
+        if bpjs_non_count == 0 and bpjs_unknown_count == 0:
+            bpjs_headline = f'Seluruh faskes tersaring ({bpjs_count}) menerima BPJS'
+            bpjs_detail = 'Tidak ada faskes non-BPJS pada kombinasi filter yang sedang aktif.'
+        else:
+            bpjs_headline = f'Mayoritas melayani BPJS ({bpjs_pct:.1f}%), {bpjs_non_count} non-BPJS'
+            parts = []
+            if rs_non_bpjs:
+                parts.append(f'{rs_non_bpjs} RS')
+            if kln_non_bpjs:
+                parts.append(f'{kln_non_bpjs} klinik')
+            non_desc = ' dan '.join(parts) if parts else f'{bpjs_non_count} faskes'
+            full_bpjs_kecs = [r['name'] for r in district_readiness if r['total'] > 0 and r['bpjs_count'] == r['total']]
+            bpjs_detail = (
+                f'Faskes non-BPJS terdiri dari {non_desc}; {len(full_bpjs_kecs)} kecamatan sudah 100% BPJS.'
+                if len(items) == len(all_faskes)
+                else f'Dari {total} faskes tersaring, {bpjs_count} menerima BPJS dan {non_desc} berstatus non-BPJS.'
+            )
+
         insights = [
             {
-                'tag': 'Kesenjangan Wilayah',
-                'headline': f'{len(kecamatan_tanpa_rs)} kecamatan tanpa RS ({tanpa_rs_label})',
-                'detail': f'Bandingkan dengan {top_dist_name} ({top_dist_count} faskes); warga di wilayah tanpa RS perlu merujuk ke kecamatan sebelah.',
+                'tag': 'Pemerataan Rumah Sakit',
+                'headline': rs_headline,
+                'detail': rs_detail,
             },
             {
-                'tag': 'Struktur Rujukan Depok',
-                'headline': f'{rs_total} Rumah Sakit ({rsu_count} RSU, {rsk_count} RSK) & {puskesmas_count} Puskesmas',
-                'detail': 'RSUI (Beji) menjadi satu-satunya RS rujukan tertinggi Kelas A di Kota Depok.',
+                'tag': 'Pola Akses Jalan',
+                'headline': road_headline,
+                'detail': road_detail,
             },
             {
-                'tag': 'Akses BPJS & 24 Jam',
-                'headline': f'{bpjs_pct:.1f}% menerima BPJS ({bpjs_count}/{total}) · {igd_count} siap 24 Jam',
-                'detail': f'{non_bpjs_note} Termasuk 12 Puskesmas PONED 24 Jam resmi Dinkes Depok.',
+                'tag': 'Cakupan BPJS',
+                'headline': bpjs_headline,
+                'detail': bpjs_detail,
             },
         ]
 
@@ -799,6 +953,10 @@ def api_faskes_analisis(request):
             'longitude': f.longitude,
             'status_bpjs': f.status_bpjs,
             'igd_24_jam': f.igd_24_jam,
+            'rating': f.rating,
+            'jml_review': f.jml_review or 0,
+            'akses_jalan': f.akses_jalan or '-',
+            'kelas_jalan_osm': f.kelas_jalan_osm or '',
             'sumber_referensi': f.sumber_referensi,
         }
         for f in items
@@ -815,10 +973,20 @@ def api_faskes_analisis(request):
                 'rsu_count': rsu_count,
                 'rsk_count': rsk_count,
                 'puskesmas_count': puskesmas_count,
+                'klinik_count': klinik_count,
                 'bpjs_count': bpjs_count,
+                'bpjs_non_count': bpjs_non_count,
+                'bpjs_unknown_count': bpjs_unknown_count,
                 'bpjs_pct': bpjs_pct,
                 'igd_count': igd_count,
                 'igd_pct': igd_pct,
+                'jalan_raya_count': jalan_raya_count,
+                'jalan_sedang_count': jalan_sedang_count,
+                'jr_pct': jr_pct,
+                'avg_rating': avg_rating,
+                'total_reviews': total_reviews,
+                'avg_rating_pemerintah': avg_rating_pemerintah,
+                'avg_rating_swasta': avg_rating_swasta,
                 'pemerintah_count': pemerintah_count,
                 'swasta_count': swasta_count,
                 'top_district': top_dist_name,
@@ -893,12 +1061,44 @@ def _parse_faskes_payload(request):
     kelas_faskes = str(payload.get('kelas_faskes', 'FKTP')).strip()[:20] or 'FKTP'
     status_kepemilikan = str(payload.get('status_kepemilikan', 'Pemerintah')).strip()[:30] or 'Pemerintah'
     alamat = str(payload.get('alamat', '')).strip()
+    akses_jalan = str(payload.get('akses_jalan', 'Sedang')).strip()[:30] or 'Sedang'
     sumber_referensi = str(payload.get('sumber_referensi', 'Input Dashboard WebGIS')).strip()[:200] or 'Input Dashboard WebGIS'
+
+    # Rating & review opsional
+    rating = None
+    rating_raw = str(payload.get('rating', '')).replace(',', '.').strip()
+    if rating_raw:
+        try:
+            rating = round(float(rating_raw), 2)
+        except ValueError:
+            return None, 'Rating harus berupa angka antara 1.0 sampai 5.0.'
+        if not (1.0 <= rating <= 5.0):
+            return None, 'Rating harus berada di antara 1.0 sampai 5.0.'
+
+    jml_review = 0
+    rev_raw = str(payload.get('jml_review', '')).strip()
+    if rev_raw:
+        try:
+            jml_review = max(0, int(rev_raw))
+        except ValueError:
+            return None, 'Jumlah review harus berupa bilangan bulat.'
 
     def _as_bool(v):
         if isinstance(v, bool):
             return v
         return str(v).strip().lower() in ('1', 'true', 'ya', 'yes', 'on')
+
+    def _as_nullable_bool(v):
+        if v is None:
+            return None
+        if isinstance(v, bool):
+            return v
+        s = str(v).strip().lower()
+        if s in ('1', 'true', 'ya', 'yes', 'on'):
+            return True
+        if s in ('0', 'false', 'tidak', 'no'):
+            return False
+        return None
 
     return {
         'nama': nama,
@@ -909,8 +1109,11 @@ def _parse_faskes_payload(request):
         'alamat': alamat,
         'latitude': latitude,
         'longitude': longitude,
-        'status_bpjs': _as_bool(payload.get('status_bpjs', True)),
+        'status_bpjs': _as_nullable_bool(payload.get('status_bpjs', '1')),
         'igd_24_jam': _as_bool(payload.get('igd_24_jam', False)),
+        'rating': rating,
+        'jml_review': jml_review,
+        'akses_jalan': akses_jalan,
         'sumber_referensi': sumber_referensi,
         'lokasi_geometry': pt,
     }, None

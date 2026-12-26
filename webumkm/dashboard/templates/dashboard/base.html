@@ -1,656 +1,1011 @@
 {% load static %}
-<!DOCTYPE html>
-<html class="h-full" data-kt-theme="true" data-kt-theme-mode="light" dir="ltr" lang="id">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-  <title>{% block title %}{{ page_title }} | Dashboard WebGIS{% endblock %}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link href="{% static 'metronic/vendors/apexcharts/apexcharts.css' %}" rel="stylesheet" />
-  <link href="{% static 'metronic/vendors/keenicons/styles.bundle.css' %}" rel="stylesheet" />
-  <link href="{% static 'metronic/vendors/leaflet/leaflet.bundle.css' %}" rel="stylesheet" />
-  <link href="{% static 'metronic/css/styles.css' %}" rel="stylesheet" />
-  <style>
-    /* ==========================================================================
+<!doctype html>
+<html
+  class="h-full"
+  data-kt-theme="true"
+  data-kt-theme-mode="light"
+  dir="ltr"
+  lang="id"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no"
+    />
+    <title>
+      {% block title %}{{ page_title }} | Dashboard WebGIS{% endblock %}
+    </title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="{% static 'metronic/vendors/apexcharts/apexcharts.css' %}"
+      rel="stylesheet"
+    />
+    <link
+      href="{% static 'metronic/vendors/keenicons/styles.bundle.css' %}"
+      rel="stylesheet"
+    />
+    <link
+      href="{% static 'metronic/vendors/leaflet/leaflet.bundle.css' %}"
+      rel="stylesheet"
+    />
+    <link href="{% static 'metronic/css/styles.css' %}" rel="stylesheet" />
+    <style>
+      /* ==========================================================================
        Editorial Atlas Design System Tokens (Unified with Landing Page /)
        Overrides Metronic v9.4.2 CSS variables cleanly in Light & Dark Mode
        ========================================================================== */
-    :root {
-      --background: #f5f1e8;
-      --foreground: #1b1a17;
-      --card: #fcfaf5;
-      --card-foreground: #1b1a17;
-      --popover: #fcfaf5;
-      --popover-foreground: #1b1a17;
-      --primary: #1b4332;
-      --primary-foreground: #fcfaf5;
-      --secondary: #ede7da;
-      --secondary-foreground: #534e45;
-      --muted: #ede7da;
-      --muted-foreground: #6b655a;
-      --accent: #e8e1d2;
-      --accent-foreground: #1b1a17;
-      --destructive: #b42318;
-      --destructive-foreground: #ffffff;
-      --mono: #1b1a17;
-      --mono-foreground: #fcfaf5;
-      --border: #ddd5c5;
-      --input: #cfc5b2;
-      --ring: #1b4332;
-      --radius: 0.425rem;
-      --atlas-terracotta: #b54a27;
-      --atlas-forest-mid: #2d6a4f;
-    }
-
-    .dark {
-      --background: #101513;
-      --foreground: #f2eee6;
-      --card: #161d1a;
-      --card-foreground: #f2eee6;
-      --popover: #1b2420;
-      --popover-foreground: #f2eee6;
-      --primary: #52b788;
-      --primary-foreground: #0c1913;
-      --secondary: #1e2824;
-      --secondary-foreground: #c7c2b6;
-      --muted: #1b2420;
-      --muted-foreground: #949d96;
-      --accent: #1f2b26;
-      --accent-foreground: #f2eee6;
-      --destructive: #ef4444;
-      --destructive-foreground: #ffffff;
-      --mono: #f5f1e8;
-      --mono-foreground: #101513;
-      --border: #27342e;
-      --input: #32433b;
-      --ring: #52b788;
-      --atlas-terracotta: #e07a52;
-      --atlas-forest-mid: #40916c;
-    }
-
-    /* Unified Typography (Plus Jakarta Sans UI + Newsreader Editorial Display + IBM Plex Mono Data) */
-    body {
-      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-    }
-    .atlas-serif {
-      font-family: "Newsreader", Georgia, serif;
-    }
-    .webgis-mono {
-      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Warm Paper Surface Separation for Sidebar & Header over Parchment/Obsidian Canvas */
-    .kt-sidebar,
-    .kt-header {
-      background-color: var(--card) !important;
-    }
-
-    /* Accessible keyboard focus & reduced motion */
-    a:focus-visible,
-    button:focus-visible,
-    input:focus-visible,
-    select:focus-visible,
-    [tabindex]:focus-visible {
-      outline: 2px solid var(--atlas-terracotta);
-      outline-offset: 2px;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-      }
-    }
-
-    /* Leaflet + Dark Mode integration */
-    .leaflet-container {
-      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-      z-index: 1;
-    }
-    .dark .leaflet-popup-content-wrapper,
-    .dark .leaflet-popup-tip {
-      background: #1b2420;
-      color: #f2eee6;
-      border: 1px solid #32433b;
-    }
-    .dark .leaflet-tooltip {
-      background: #1b2420;
-      color: #f2eee6;
-      border-color: #32433b;
-    }
-    .dark .leaflet-control-attribution {
-      background: rgba(16, 21, 19, 0.88) !important;
-      color: #c7c2b6 !important;
-    }
-    .dark .leaflet-control-attribution a {
-      color: #52b788 !important;
-    }
-    .dark .webgis-osm-tile {
-      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(88%);
-    }
-
-    /* Theme icon visibility & collapsed sidebar rail */
-    html.dark .theme-only-light {
-      display: none !important;
-    }
-    html:not(.dark) .theme-only-dark {
-      display: none !important;
-    }
-    .kt-sidebar-collapse .sidebar-brand-text {
-      display: none;
-    }
-
-    /* Custom SVG Map Pin Marker */
-    .webgis-pin-icon {
-      background: transparent;
-      border: 0;
-    }
-
-    /* Guarantee single +/- icon on Metronic accordion items */
-    .kt-accordion-item:not(.active) .kt-accordion-indicator-on {
-      display: inline-flex !important;
-    }
-    .kt-accordion-item:not(.active) .kt-accordion-indicator-off {
-      display: none !important;
-    }
-    .kt-accordion-item.active .kt-accordion-indicator-on {
-      display: none !important;
-    }
-    .kt-accordion-item.active .kt-accordion-indicator-off {
-      display: inline-flex !important;
-    }
-
-    /* Ensure Metronic modals & backdrops always sit above Leaflet controls and sticky header */
-    .kt-modal-backdrop {
-      z-index: 1190 !important;
-    }
-    .kt-modal {
-      z-index: 1200 !important;
-    }
-
-    /* Clean native select styling matching Metronic tokens (for dynamic cascading dropdowns) */
-    .webgis-native-select {
-      display: block;
-      width: 100%;
-      height: 34px;
-      padding: 0 32px 0 12px;
-      font-size: 0.8125rem;
-      color: var(--foreground);
-      background-color: var(--card);
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%236b655a' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 10px center;
-      background-size: 13px 13px;
-      border: 1px solid var(--input);
-      border-radius: var(--radius);
-      appearance: none !important;
-      -webkit-appearance: none !important;
-      -moz-appearance: none !important;
-      cursor: pointer;
-    }
-    .webgis-native-select::picker-icon {
-      display: none;
-    }
-    .webgis-native-select:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-  </style>
-  {% block extra_head %}{% endblock %}
-</head>
-<body class="antialiased flex h-full text-base text-foreground bg-background demo1 kt-sidebar-fixed kt-header-fixed">
-  <!-- Theme Mode Boot (Zero Flash) -->
-  <script>
-    const defaultThemeMode = 'light';
-    let themeMode;
-    if (document.documentElement) {
-      if (localStorage.getItem('kt-theme')) {
-        themeMode = localStorage.getItem('kt-theme');
-      } else if (document.documentElement.hasAttribute('data-kt-theme-mode')) {
-        themeMode = document.documentElement.getAttribute('data-kt-theme-mode');
-      } else {
-        themeMode = defaultThemeMode;
-      }
-      if (themeMode === 'system') {
-        themeMode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
-      document.documentElement.classList.add(themeMode);
-    }
-  </script>
-
-  <!-- Main Shell -->
-  <div class="flex grow">
-    <!-- Sidebar (Authentic Metronic Demo 1 Markup + Atlas Brand Identity) -->
-    <aside aria-label="Sidebar Navigasi" class="kt-sidebar bg-background border-e border-e-border fixed top-0 bottom-0 z-20 hidden lg:flex flex-col items-stretch shrink-0 [--kt-drawer-enable:true] lg:[--kt-drawer-enable:false]" data-kt-drawer="true" data-kt-drawer-class="kt-drawer kt-drawer-start top-0 bottom-0" id="sidebar">
-      <div class="kt-sidebar-header hidden lg:flex items-center relative justify-between px-3 lg:px-6 shrink-0" id="sidebar_header">
-        <a class="flex items-center gap-2.5 text-mono font-semibold text-base tracking-tight" href="{% url 'dashboard:overview' %}">
-          <span class="flex items-center justify-center size-8 rounded-lg bg-primary text-primary-foreground shrink-0">
-            <svg aria-hidden="true" fill="none" height="17" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="17">
-              <circle cx="12" cy="12" r="9"></circle>
-              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
-            </svg>
-          </span>
-          <span class="sidebar-brand-text whitespace-nowrap atlas-serif text-lg font-semibold">
-            Dashboard <span class="text-primary">WebGIS</span>
-          </span>
-        </a>
-        <button aria-expanded="true" aria-label="Ciutkan atau lebarkan sidebar" class="kt-btn kt-btn-outline kt-btn-icon size-[30px] absolute start-full top-2/4 -translate-x-2/4 -translate-y-2/4" data-kt-toggle="body" data-kt-toggle-class="kt-sidebar-collapse" id="sidebar_toggle" title="Ciutkan Sidebar" type="button">
-          <i aria-hidden="true" class="ki-filled ki-black-left-line kt-toggle-active:rotate-180 transition-all duration-300"></i>
-        </button>
-      </div>
-
-      <div class="kt-sidebar-content flex grow shrink-0 py-5 pe-2" id="sidebar_content">
-        <div class="kt-scrollable-y-hover grow shrink-0 flex ps-2 lg:ps-5 pe-1 lg:pe-3" data-kt-scrollable="true" data-kt-scrollable-dependencies="#sidebar_header" data-kt-scrollable-height="auto" data-kt-scrollable-offset="0px" data-kt-scrollable-wrappers="#sidebar_content" id="sidebar_scrollable">
-          <!-- Native Metronic Demo 1 Sidebar Menu -->
-          <nav aria-label="Menu Utama WebGIS" class="kt-menu flex flex-col grow gap-1" data-kt-menu="true" data-kt-menu-accordion-expand-all="false" id="sidebar_menu">
-            <div class="kt-menu-item pt-2.25 pb-px">
-              <span class="kt-menu-heading uppercase text-xs font-medium text-muted-foreground ps-[10px] pe-[10px]">
-                Dashboard Analisis
-              </span>
-            </div>
-
-            <div class="kt-menu-item {% if active_menu == 'overview' %}active{% endif %}">
-              <a {% if active_menu == 'overview' %}aria-current="page"{% endif %} class="kt-menu-link border border-transparent items-center grow kt-menu-item-active:bg-accent/60 dark:menu-item-active:border-border kt-menu-item-active:rounded-lg hover:bg-accent/60 hover:rounded-lg gap-[10px] ps-[10px] pe-[10px] py-[8px]" href="{% url 'dashboard:overview' %}" tabindex="0" title="Analisis UMKM Depok">
-                <span class="kt-menu-icon items-start text-muted-foreground kt-menu-item-active:text-primary kt-menu-link-hover:!text-primary w-[20px]">
-                  <i aria-hidden="true" class="ki-filled ki-shop text-lg"></i>
-                </span>
-                <span class="kt-menu-title text-sm font-medium text-foreground kt-menu-item-active:text-primary kt-menu-item-active:font-semibold kt-menu-link-hover:!text-primary">
-                  UMKM Depok
-                </span>
-                <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary ms-auto" id="sidebarUmkmBadge">{{ stats.total_umkm }}</span>
-              </a>
-            </div>
-
-            <div class="kt-menu-item {% if active_menu == 'wilayah' %}active{% endif %}">
-              <a {% if active_menu == 'wilayah' %}aria-current="page"{% endif %} class="kt-menu-link border border-transparent items-center grow kt-menu-item-active:bg-accent/60 dark:menu-item-active:border-border kt-menu-item-active:rounded-lg hover:bg-accent/60 hover:rounded-lg gap-[10px] ps-[10px] pe-[10px] py-[8px]" href="{% url 'dashboard:wilayah' %}" tabindex="0" title="Analisis Wilayah Indonesia (Praktikum 13)">
-                <span class="kt-menu-icon items-start text-muted-foreground kt-menu-item-active:text-primary kt-menu-link-hover:!text-primary w-[20px]">
-                  <i aria-hidden="true" class="ki-filled ki-map text-lg"></i>
-                </span>
-                <span class="kt-menu-title text-sm font-medium text-foreground kt-menu-item-active:text-primary kt-menu-item-active:font-semibold kt-menu-link-hover:!text-primary">
-                  Wilayah Indonesia
-                </span>
-                <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary ms-auto">P13</span>
-              </a>
-            </div>
-
-            <div class="kt-menu-item {% if active_menu == 'faskes' %}active{% endif %}">
-              <a {% if active_menu == 'faskes' %}aria-current="page"{% endif %} class="kt-menu-link border border-transparent items-center grow kt-menu-item-active:bg-accent/60 dark:menu-item-active:border-border kt-menu-item-active:rounded-lg hover:bg-accent/60 hover:rounded-lg gap-[10px] ps-[10px] pe-[10px] py-[8px]" href="{% url 'dashboard:faskes' %}" tabindex="0" title="Analisis Faskes Depok (Topik Mandiri)">
-                <span class="kt-menu-icon items-start text-muted-foreground kt-menu-item-active:text-primary kt-menu-link-hover:!text-primary w-[20px]">
-                  <i aria-hidden="true" class="ki-filled ki-compass text-lg"></i>
-                </span>
-                <span class="kt-menu-title text-sm font-medium text-foreground kt-menu-item-active:text-primary kt-menu-item-active:font-semibold kt-menu-link-hover:!text-primary">
-                  Faskes Depok
-                </span>
-                <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary ms-auto" id="sidebarFaskesBadge">{{ stats.total_faskes }}</span>
-              </a>
-            </div>
-
-            <div class="kt-menu-item pt-2.25 pb-px">
-              <span class="kt-menu-heading uppercase text-xs font-medium text-muted-foreground ps-[10px] pe-[10px]">
-                Referensi &amp; Sistem
-              </span>
-            </div>
-
-            <!-- Native Metronic Demo 1 Collapsible Accordion -->
-            <div class="kt-menu-item" data-kt-menu-item-toggle="accordion" data-kt-menu-item-trigger="click">
-              <button class="kt-menu-link w-full text-start flex items-center grow cursor-pointer border border-transparent hover:bg-accent/60 hover:rounded-lg gap-[10px] ps-[10px] pe-[10px] py-[8px]" type="button">
-                <span class="kt-menu-icon items-start text-muted-foreground kt-menu-link-hover:!text-primary w-[20px]">
-                  <i aria-hidden="true" class="ki-filled ki-folder text-lg"></i>
-                </span>
-                <span class="kt-menu-title text-sm font-medium text-foreground kt-menu-item-active:text-primary kt-menu-link-hover:!text-primary">
-                  Arsip Praktikum
-                </span>
-                <span class="kt-menu-arrow text-muted-foreground w-[20px] shrink-0 justify-end ms-1 me-[-10px]">
-                  <span class="inline-flex kt-menu-item-show:hidden">
-                    <i aria-hidden="true" class="ki-filled ki-plus text-[11px]"></i>
-                  </span>
-                  <span class="hidden kt-menu-item-show:inline-flex">
-                    <i aria-hidden="true" class="ki-filled ki-minus text-[11px]"></i>
-                  </span>
-                </span>
-              </button>
-              <div class="kt-menu-accordion gap-1 ps-[10px] relative before:absolute before:start-[20px] before:top-0 before:bottom-0 before:border-s before:border-border">
-                <div class="kt-menu-item">
-                  <a class="kt-menu-link border border-transparent items-center grow hover:bg-accent/60 hover:rounded-lg gap-[14px] ps-[10px] pe-[10px] py-[8px]" href="{% url 'landing' %}" tabindex="0">
-                    <span class="kt-menu-bullet flex w-[6px] -start-[3px] relative before:absolute before:top-0 before:size-[6px] before:rounded-full before:-translate-y-1/2 kt-menu-item-active:before:bg-primary"></span>
-                    <span class="kt-menu-title text-2sm font-normal text-foreground kt-menu-link-hover:!text-primary">Beranda Atlas (/)</span>
-                  </a>
-                </div>
-                <div class="kt-menu-item">
-                  <a class="kt-menu-link border border-transparent items-center grow hover:bg-accent/60 hover:rounded-lg gap-[14px] ps-[10px] pe-[10px] py-[8px]" href="{% url 'peta_provinsi' %}" tabindex="0">
-                    <span class="kt-menu-bullet flex w-[6px] -start-[3px] relative before:absolute before:top-0 before:size-[6px] before:rounded-full before:-translate-y-1/2 kt-menu-item-active:before:bg-primary"></span>
-                    <span class="kt-menu-title text-2sm font-normal text-foreground kt-menu-link-hover:!text-primary">Peta 34 Provinsi</span>
-                  </a>
-                </div>
-                <div class="kt-menu-item">
-                  <a class="kt-menu-link border border-transparent items-center grow hover:bg-accent/60 hover:rounded-lg gap-[14px] ps-[10px] pe-[10px] py-[8px]" href="{% url 'petani_jawa' %}" tabindex="0">
-                    <span class="kt-menu-bullet flex w-[6px] -start-[3px] relative before:absolute before:top-0 before:size-[6px] before:rounded-full before:-translate-y-1/2 kt-menu-item-active:before:bg-primary"></span>
-                    <span class="kt-menu-title text-2sm font-normal text-foreground kt-menu-link-hover:!text-primary">Choropleth Petani Jawa</span>
-                  </a>
-                </div>
-                <div class="kt-menu-item">
-                  <a class="kt-menu-link border border-transparent items-center grow hover:bg-accent/60 hover:rounded-lg gap-[14px] ps-[10px] pe-[10px] py-[8px]" href="/gempabumi/" tabindex="0">
-                    <span class="kt-menu-bullet flex w-[6px] -start-[3px] relative before:absolute before:top-0 before:size-[6px] before:rounded-full before:-translate-y-1/2 kt-menu-item-active:before:bg-primary"></span>
-                    <span class="kt-menu-title text-2sm font-normal text-foreground kt-menu-link-hover:!text-primary">Gempa BMKG</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            <div class="kt-menu-item">
-              <a class="kt-menu-link border border-transparent items-center grow hover:bg-accent/60 hover:rounded-lg gap-[10px] ps-[10px] pe-[10px] py-[8px]" href="/admin/" tabindex="0" title="Django Admin CRUD">
-                <span class="kt-menu-icon items-start text-muted-foreground kt-menu-link-hover:!text-primary w-[20px]">
-                  <i aria-hidden="true" class="ki-filled ki-setting-2 text-lg"></i>
-                </span>
-                <span class="kt-menu-title text-sm font-medium text-foreground kt-menu-link-hover:!text-primary">
-                  Django Admin
-                </span>
-              </a>
-            </div>
-          </nav>
-          <!-- End Sidebar Menu -->
-        </div>
-      </div>
-    </aside>
-    <!-- End Sidebar -->
-
-    <!-- Wrapper -->
-    <div class="kt-wrapper flex grow flex-col">
-      <!-- Header -->
-      <header class="kt-header fixed top-0 z-10 start-0 end-0 flex items-stretch shrink-0 bg-background border-b border-border" data-kt-sticky="true" data-kt-sticky-class="border-b border-border" data-kt-sticky-name="header" id="header">
-        <div class="kt-container-fixed flex justify-between items-center lg:gap-4" id="headerContainer">
-          <!-- Mobile Menu Trigger & Brand -->
-          <div class="flex gap-2.5 lg:hidden items-center -ms-1">
-            <button aria-label="Buka menu navigasi" class="kt-btn kt-btn-icon kt-btn-ghost size-11" data-kt-drawer-toggle="#sidebar" type="button">
-              <i aria-hidden="true" class="ki-filled ki-menu text-lg"></i>
-            </button>
-            <a class="flex items-center gap-2 font-semibold text-base text-mono atlas-serif" href="{% url 'dashboard:overview' %}">
-              <span class="flex items-center justify-center size-7 rounded-md bg-primary text-primary-foreground">
-                <svg aria-hidden="true" fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14">
-                  <circle cx="12" cy="12" r="9"></circle>
-                  <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
-                </svg>
-              </span>
-              <span>Dashboard WebGIS</span>
-            </a>
-          </div>
-
-          <!-- Breadcrumb (Desktop) -->
-          <nav aria-label="Breadcrumb" class="hidden lg:flex items-center gap-2 text-sm">
-            <a class="text-secondary-foreground hover:text-primary" href="{% url 'landing' %}">Dashboard WebGIS</a>
-            <i aria-hidden="true" class="ki-filled ki-right text-xs text-muted-foreground"></i>
-            <span class="font-medium text-mono">{{ page_title }}</span>
-          </nav>
-
-          <!-- Topbar Controls: Native Metronic Switch + Portal Link -->
-          <div class="flex items-center gap-2.5">
-            <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-border bg-accent/50 text-xs font-medium text-foreground cursor-pointer" for="ktThemeSwitch">
-              <span class="theme-only-light inline-flex items-center gap-1.5">
-                <i aria-hidden="true" class="ki-filled ki-sun text-base" style="color: var(--atlas-terracotta);"></i>
-                <span>Light</span>
-              </span>
-              <span class="theme-only-dark inline-flex items-center gap-1.5">
-                <i aria-hidden="true" class="ki-filled ki-moon text-base text-primary"></i>
-                <span>Dark</span>
-              </span>
-              <input aria-label="Aktifkan mode gelap" class="kt-switch kt-switch-sm" data-kt-theme-switch-state="dark" data-kt-theme-switch-toggle="true" id="ktThemeSwitch" type="checkbox" value="1" />
-            </label>
-
-            <a class="kt-btn kt-btn-sm kt-btn-outline" href="{% url 'landing' %}" title="Kembali ke Halaman Beranda">
-              <i aria-hidden="true" class="ki-filled ki-home-2 text-sm"></i>
-              <span class="hidden md:inline">Beranda</span>
-            </a>
-          </div>
-        </div>
-      </header>
-      <!-- End Header -->
-
-      <!-- Main Content -->
-      <main class="grow pt-5" id="content">
-        <!-- Page Heading (Editorial Serif H1 + Metronic Demo 1 spacing pb-7.5) -->
-        <div class="kt-container-fixed">
-          <div class="flex flex-wrap items-center lg:items-end justify-between gap-5 pb-7.5">
-            <div class="flex flex-col justify-center gap-1.5">
-              <h1 class="atlas-serif text-2xl font-semibold leading-none text-mono">
-                {{ page_title }}
-              </h1>
-              <div class="flex items-center gap-2 text-sm font-normal text-secondary-foreground">
-                {{ page_subtitle }}
-              </div>
-            </div>
-            <div class="flex items-center gap-2.5">
-              {% block page_actions %}{% endblock %}
-            </div>
-          </div>
-        </div>
-
-        <!-- Body Content -->
-        <div class="kt-container-fixed pb-7.5">
-          {% block content %}{% endblock %}
-        </div>
-      </main>
-      <!-- End Main Content -->
-
-      <!-- Footer -->
-      <footer class="border-t border-border">
-        <div class="kt-container-fixed">
-          <div class="flex flex-col md:flex-row justify-center md:justify-between items-center gap-3 py-5 text-xs text-secondary-foreground">
-            <div class="flex gap-1.5">
-              <span>2026</span>
-              <span class="font-medium text-foreground">Dashboard WebGIS SIG, STT Terpadu Nurul Fikri</span>
-            </div>
-            <div class="flex items-center gap-4">
-              <span>GeoDjango, PostGIS SRID 4326, Leaflet.js</span>
-              <span>Metronic Demo 1</span>
-            </div>
-          </div>
-        </div>
-      </footer>
-    </div>
-    <!-- End Wrapper -->
-  </div>
-  <!-- End Main Shell -->
-
-  <!-- Scripts (Metronic Demo 1 + KTUI + ApexCharts + Leaflet) -->
-  <script src="{% static 'metronic/js/core.bundle.js' %}"></script>
-  <script src="{% static 'metronic/vendors/ktui/ktui.min.js' %}"></script>
-  <script src="{% static 'metronic/vendors/apexcharts/apexcharts.min.js' %}"></script>
-  <script src="{% static 'metronic/vendors/leaflet/leaflet.bundle.js' %}"></script>
-  <script src="{% static 'metronic/js/layouts/demo1.js' %}"></script>
-
-  <!-- Global WebGIS Theme, Editorial Atlas Pin Icons & Map Sync -->
-  <script>
-    (function () {
-      const boundMaps = [];
-      const LEAFLET_IMG_BASE = "{% static 'metronic/vendors/leaflet/images/' %}";
-
-      if (window.L && L.Icon && L.Icon.Default) {
-        L.Icon.Default.mergeOptions({
-          iconRetinaUrl: LEAFLET_IMG_BASE + 'marker-icon-2x.png',
-          iconUrl: LEAFLET_IMG_BASE + 'marker-icon.png',
-          shadowUrl: LEAFLET_IMG_BASE + 'marker-shadow.png',
-        });
+      :root {
+        --background: #f5f1e8;
+        --foreground: #1b1a17;
+        --card: #fcfaf5;
+        --card-foreground: #1b1a17;
+        --popover: #fcfaf5;
+        --popover-foreground: #1b1a17;
+        --primary: #1b4332;
+        --primary-foreground: #fcfaf5;
+        --secondary: #ede7da;
+        --secondary-foreground: #534e45;
+        --muted: #ede7da;
+        --muted-foreground: #6b655a;
+        --accent: #e8e1d2;
+        --accent-foreground: #1b1a17;
+        --destructive: #b42318;
+        --destructive-foreground: #ffffff;
+        --mono: #1b1a17;
+        --mono-foreground: #fcfaf5;
+        --border: #ddd5c5;
+        --input: #cfc5b2;
+        --ring: #1b4332;
+        --radius: 0.425rem;
+        --atlas-terracotta: #b54a27;
+        --atlas-forest-mid: #2d6a4f;
       }
 
-      function isDarkMode() {
-        return document.documentElement.classList.contains('dark');
+      .dark {
+        --background: #101513;
+        --foreground: #f2eee6;
+        --card: #161d1a;
+        --card-foreground: #f2eee6;
+        --popover: #1b2420;
+        --popover-foreground: #f2eee6;
+        --primary: #52b788;
+        --primary-foreground: #0c1913;
+        --secondary: #1e2824;
+        --secondary-foreground: #c7c2b6;
+        --muted: #1b2420;
+        --muted-foreground: #949d96;
+        --accent: #1f2b26;
+        --accent-foreground: #f2eee6;
+        --destructive: #ef4444;
+        --destructive-foreground: #ffffff;
+        --mono: #f5f1e8;
+        --mono-foreground: #101513;
+        --border: #27342e;
+        --input: #32433b;
+        --ring: #52b788;
+        --atlas-terracotta: #e07a52;
+        --atlas-forest-mid: #40916c;
       }
 
-      function createBaseLayers() {
-        const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19,
-          className: 'webgis-osm-tile',
-          attribution: '&copy; OpenStreetMap contributors',
-        });
-        const esriStreet = L.tileLayer(
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-          {
-            maxZoom: 19,
-            attribution: 'Tiles &copy; Esri',
-          }
-        );
-        const esriSat = L.tileLayer(
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-          {
-            maxZoom: 19,
-            attribution: 'Tiles &copy; Esri',
-          }
-        );
-        return {
-          'OpenStreetMap (Auto Dark)': osm,
-          'Esri Street': esriStreet,
-          'Citra Satelit': esriSat,
-        };
+      /* Unified Typography (Plus Jakarta Sans UI + Newsreader Editorial Display + IBM Plex Mono Data) */
+      body {
+        font-family:
+          "Plus Jakarta Sans",
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      .atlas-serif {
+        font-family: "Newsreader", Georgia, serif;
+      }
+      .webgis-mono {
+        font-family:
+          "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
+          monospace;
+        font-variant-numeric: tabular-nums;
       }
 
-      function createPinIcon(variant) {
-        // Editorial Atlas Cartographic Forest & Terracotta Pin Palette (including K-Means k0/k1/k2)
-        const palette = {
-          district: { fill: '#1b4332', stroke: '#fcfaf5', inner: '#fcfaf5' },
-          k0: { fill: '#1b4332', stroke: '#fcfaf5', inner: '#fcfaf5' },
-          k1: { fill: '#40916c', stroke: '#fcfaf5', inner: '#fcfaf5' },
-          k2: { fill: '#b54a27', stroke: '#fcfaf5', inner: '#fcfaf5' },
-          rsu: { fill: '#1b4332', stroke: '#fcfaf5', inner: '#fcfaf5' },
-          rsk: { fill: '#b54a27', stroke: '#fcfaf5', inner: '#fcfaf5' },
-          pkm: { fill: '#40916c', stroke: '#fcfaf5', inner: '#fcfaf5' },
-          origin: { fill: '#b54a27', stroke: '#fcfaf5', inner: '#fcfaf5' },
-          inside: { fill: '#2d6a4f', stroke: '#fcfaf5', inner: '#fcfaf5' },
-          outside: { fill: '#6e685d', stroke: '#fcfaf5', inner: '#ede7da' },
-          umkm: { fill: '#b54a27', stroke: '#fcfaf5', inner: '#fcfaf5' },
-        };
-        const c = palette[variant] || palette.district;
-        const size = variant === 'origin' ? [30, 40] : [22, 31];
-        const svg =
-          `<svg xmlns="http://www.w3.org/2000/svg" width="${size[0]}" height="${size[1]}" viewBox="0 0 28 38" aria-hidden="true">` +
-          `<path d="M14 1.5C7.1 1.5 1.5 7.1 1.5 14c0 9.4 12.5 22.2 12.5 22.2S26.5 23.4 26.5 14C26.5 7.1 20.9 1.5 14 1.5z" ` +
-          `fill="${c.fill}" stroke="${c.stroke}" stroke-width="2.2" />` +
-          `<circle cx="14" cy="13.5" r="4.5" fill="${c.inner}" />` +
-          `</svg>`;
-        return L.divIcon({
-          className: 'webgis-pin-icon',
-          html: svg,
-          iconSize: size,
-          iconAnchor: [size[0] / 2, size[1]],
-          popupAnchor: [0, -size[1] + 4],
-          tooltipAnchor: [0, -size[1] + 8],
-        });
+      /* Warm Paper Surface Separation for Sidebar & Header over Parchment/Obsidian Canvas */
+      .kt-sidebar,
+      .kt-header {
+        background-color: var(--card) !important;
       }
 
-      function syncMapsTheme() {
-        const dark = isDarkMode();
-        window.dispatchEvent(new CustomEvent('webgis:theme-changed', { detail: { isDark: dark } }));
+      /* Accessible keyboard focus & reduced motion */
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 2px solid var(--atlas-terracotta);
+        outline-offset: 2px;
       }
-
-      function invalidateAllMaps() {
-        setTimeout(() => {
-          boundMaps.forEach((entry) => entry.map.invalidateSize());
-        }, 320);
-      }
-
-      window.WebGISTheme = {
-        isDark: isDarkMode,
-        createPinIcon,
-        bindDatatableSearch(inputSelector, datatableSelector) {
-          const input = document.querySelector(inputSelector);
-          const dtEl = document.querySelector(datatableSelector);
-          if (!input || !dtEl) return;
-          let timer = null;
-          const runSearch = () => {
-            if (!window.KTDataTable) return;
-            const instance = window.KTDataTable.getInstance(dtEl);
-            if (instance && typeof instance.search === 'function') {
-              instance.search(input.value.trim());
-            }
-          };
-          input.addEventListener('input', () => {
-            clearTimeout(timer);
-            timer = setTimeout(runSearch, 120);
-          });
-        },
-        bindMap(map) {
-          const baseLayers = createBaseLayers();
-          const defaultLayer = baseLayers['OpenStreetMap (Auto Dark)'].addTo(map);
-          L.control.layers(baseLayers, null, { position: 'topright' }).addTo(map);
-          const entry = { map, tileLayer: defaultLayer };
-          boundMaps.push(entry);
-          // Auto-invalidate Leaflet tiles whenever flex/grid container changes height (prevents bottom grey strip)
-          const container = map.getContainer();
-          if (container && typeof ResizeObserver !== 'undefined') {
-            let roTimer = null;
-            const ro = new ResizeObserver(() => {
-              clearTimeout(roTimer);
-              roTimer = setTimeout(() => map.invalidateSize({ animate: false }), 60);
-            });
-            ro.observe(container);
-          }
-          setTimeout(() => map.invalidateSize({ animate: false }), 350);
-          return entry;
-        },
-        chartPalette() {
-          const dark = isDarkMode();
-          return {
-            primary: dark ? '#52b788' : '#1b4332',
-            mid: dark ? '#40916c' : '#2d6a4f',
-            accent: dark ? '#e07a52' : '#b54a27',
-            foreColor: dark ? '#c7c2b6' : '#534e45',
-            gridBorder: dark ? '#27342e' : '#ddd5c5',
-            tooltipTheme: dark ? 'dark' : 'light',
-          };
-        },
-      };
-
-      let lastDark = isDarkMode();
-      const observer = new MutationObserver(() => {
-        const nowDark = isDarkMode();
-        if (nowDark !== lastDark) {
-          lastDark = nowDark;
-          syncMapsTheme();
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
         }
-      });
-      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-
-      const sidebarToggle = document.getElementById('sidebar_toggle');
-      if (sidebarToggle) {
-        sidebarToggle.addEventListener('click', () => {
-          setTimeout(() => {
-            const collapsed = document.body.classList.contains('kt-sidebar-collapse');
-            sidebarToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-            invalidateAllMaps();
-          }, 20);
-        });
       }
-      window.addEventListener('resize', invalidateAllMaps);
 
-      // Clean deterministic accordion handler using native Metronic .kt-accordion classes
-      document.querySelectorAll('[data-webgis-accordion="true"]').forEach((acc) => {
-        const items = Array.from(acc.querySelectorAll('.kt-accordion-item'));
-        items.forEach((item) => {
-          const btn = item.querySelector('.kt-accordion-toggle');
-          const content = item.querySelector('.kt-accordion-content');
-          if (!btn || !content) return;
-          btn.setAttribute('aria-expanded', item.classList.contains('active') ? 'true' : 'false');
-          btn.addEventListener('click', () => {
-            const willOpen = !item.classList.contains('active');
-            items.forEach((other) => {
-              const obtn = other.querySelector('.kt-accordion-toggle');
-              const ocontent = other.querySelector('.kt-accordion-content');
-              other.classList.remove('active');
-              if (obtn) obtn.setAttribute('aria-expanded', 'false');
-              if (ocontent) ocontent.classList.add('hidden');
-            });
-            if (willOpen) {
-              item.classList.add('active');
-              btn.setAttribute('aria-expanded', 'true');
-              content.classList.remove('hidden');
-            }
+      /* Leaflet + Dark Mode integration */
+      .leaflet-container {
+        font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+        z-index: 1;
+      }
+      .dark .leaflet-popup-content-wrapper,
+      .dark .leaflet-popup-tip {
+        background: #1b2420;
+        color: #f2eee6;
+        border: 1px solid #32433b;
+      }
+      .dark .leaflet-tooltip {
+        background: #1b2420;
+        color: #f2eee6;
+        border-color: #32433b;
+      }
+      .dark .leaflet-control-attribution {
+        background: rgba(16, 21, 19, 0.88) !important;
+        color: #c7c2b6 !important;
+      }
+      .dark .leaflet-control-attribution a {
+        color: #52b788 !important;
+      }
+      .dark .webgis-osm-tile {
+        filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(88%);
+      }
+
+      /* Theme icon visibility & collapsed sidebar rail */
+      html.dark .theme-only-light {
+        display: none !important;
+      }
+      html:not(.dark) .theme-only-dark {
+        display: none !important;
+      }
+      .kt-sidebar-collapse .sidebar-brand-text {
+        display: none;
+      }
+
+      /* Custom SVG Map Pin Marker */
+      .webgis-pin-icon {
+        background: transparent;
+        border: 0;
+      }
+
+      /* Guarantee single +/- icon on Metronic accordion items */
+      .kt-accordion-item:not(.active) .kt-accordion-indicator-on {
+        display: inline-flex !important;
+      }
+      .kt-accordion-item:not(.active) .kt-accordion-indicator-off {
+        display: none !important;
+      }
+      .kt-accordion-item.active .kt-accordion-indicator-on {
+        display: none !important;
+      }
+      .kt-accordion-item.active .kt-accordion-indicator-off {
+        display: inline-flex !important;
+      }
+
+      /* Ensure Metronic modals & backdrops always sit above Leaflet controls and sticky header */
+      .kt-modal-backdrop {
+        z-index: 1190 !important;
+      }
+      .kt-modal {
+        z-index: 1200 !important;
+      }
+
+      /* Clean native select styling matching Metronic tokens (for dynamic cascading dropdowns) */
+      .webgis-native-select {
+        display: block;
+        width: 100%;
+        height: 34px;
+        padding: 0 32px 0 12px;
+        font-size: 0.8125rem;
+        color: var(--foreground);
+        background-color: var(--card);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%236b655a' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 10px center;
+        background-size: 13px 13px;
+        border: 1px solid var(--input);
+        border-radius: var(--radius);
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        cursor: pointer;
+      }
+      .webgis-native-select::picker-icon {
+        display: none;
+      }
+      .webgis-native-select:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+    </style>
+    {% block extra_head %}{% endblock %}
+  </head>
+  <body
+    class="antialiased flex h-full text-base text-foreground bg-background demo1 kt-sidebar-fixed kt-header-fixed"
+  >
+    <!-- Theme Mode Boot (Zero Flash) -->
+    <script>
+      const defaultThemeMode = "light";
+      let themeMode;
+      if (document.documentElement) {
+        if (localStorage.getItem("kt-theme")) {
+          themeMode = localStorage.getItem("kt-theme");
+        } else if (
+          document.documentElement.hasAttribute("data-kt-theme-mode")
+        ) {
+          themeMode =
+            document.documentElement.getAttribute("data-kt-theme-mode");
+        } else {
+          themeMode = defaultThemeMode;
+        }
+        if (themeMode === "system") {
+          themeMode = window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        }
+        document.documentElement.classList.add(themeMode);
+      }
+    </script>
+
+    <!-- Main Shell -->
+    <div class="flex grow">
+      <!-- Sidebar (Authentic Metronic Demo 1 Markup + Atlas Brand Identity) -->
+      <aside
+        aria-label="Sidebar Navigasi"
+        class="kt-sidebar bg-background border-e border-e-border fixed top-0 bottom-0 z-20 hidden lg:flex flex-col items-stretch shrink-0 [--kt-drawer-enable:true] lg:[--kt-drawer-enable:false]"
+        data-kt-drawer="true"
+        data-kt-drawer-class="kt-drawer kt-drawer-start top-0 bottom-0"
+        id="sidebar"
+      >
+        <div
+          class="kt-sidebar-header hidden lg:flex items-center relative justify-between px-3 lg:px-6 shrink-0"
+          id="sidebar_header"
+        >
+          <a
+            class="flex items-center gap-2.5 text-mono font-semibold text-base tracking-tight"
+            href="{% url 'dashboard:overview' %}"
+          >
+            <span
+              class="flex items-center justify-center size-8 rounded-lg bg-primary text-primary-foreground shrink-0"
+            >
+              <svg
+                aria-hidden="true"
+                fill="none"
+                height="17"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="17"
+              >
+                <circle cx="12" cy="12" r="9"></circle>
+                <polygon
+                  points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"
+                ></polygon>
+              </svg>
+            </span>
+            <span
+              class="sidebar-brand-text whitespace-nowrap atlas-serif text-lg font-semibold"
+            >
+              Dashboard <span class="text-primary">WebGIS</span>
+            </span>
+          </a>
+          <button
+            aria-expanded="true"
+            aria-label="Ciutkan atau lebarkan sidebar"
+            class="kt-btn kt-btn-outline kt-btn-icon size-[30px] absolute start-full top-2/4 -translate-x-2/4 -translate-y-2/4"
+            data-kt-toggle="body"
+            data-kt-toggle-class="kt-sidebar-collapse"
+            id="sidebar_toggle"
+            title="Ciutkan Sidebar"
+            type="button"
+          >
+            <i
+              aria-hidden="true"
+              class="ki-filled ki-black-left-line kt-toggle-active:rotate-180 transition-all duration-300"
+            ></i>
+          </button>
+        </div>
+
+        <div
+          class="kt-sidebar-content flex grow shrink-0 py-5 pe-2"
+          id="sidebar_content"
+        >
+          <div
+            class="kt-scrollable-y-hover grow shrink-0 flex ps-2 lg:ps-5 pe-1 lg:pe-3"
+            data-kt-scrollable="true"
+            data-kt-scrollable-dependencies="#sidebar_header"
+            data-kt-scrollable-height="auto"
+            data-kt-scrollable-offset="0px"
+            data-kt-scrollable-wrappers="#sidebar_content"
+            id="sidebar_scrollable"
+          >
+            <!-- Native Metronic Demo 1 Sidebar Menu -->
+            <nav
+              aria-label="Menu Utama WebGIS"
+              class="kt-menu flex flex-col grow gap-1"
+              data-kt-menu="true"
+              data-kt-menu-accordion-expand-all="false"
+              id="sidebar_menu"
+            >
+              <div class="kt-menu-item pt-2.25 pb-px">
+                <span
+                  class="kt-menu-heading uppercase text-xs font-medium text-muted-foreground ps-[10px] pe-[10px]"
+                >
+                  Dashboard Analisis
+                </span>
+              </div>
+
+              <div
+                class="kt-menu-item {% if active_menu == 'overview' %}active{% endif %}"
+              >
+                <a
+                  {% if active_menu == 'overview' %}aria-current="page"{% endif %}
+                  class="kt-menu-link border border-transparent items-center grow kt-menu-item-active:bg-accent/60 dark:menu-item-active:border-border kt-menu-item-active:rounded-lg hover:bg-accent/60 hover:rounded-lg gap-[10px] ps-[10px] pe-[10px] py-[8px]"
+                  href="{% url 'dashboard:overview' %}"
+                  tabindex="0"
+                  title="Analisis UMKM Depok"
+                >
+                  <span
+                    class="kt-menu-icon items-start text-muted-foreground kt-menu-item-active:text-primary kt-menu-link-hover:!text-primary w-[20px]"
+                  >
+                    <i aria-hidden="true" class="ki-filled ki-shop text-lg"></i>
+                  </span>
+                  <span
+                    class="kt-menu-title text-sm font-medium text-foreground kt-menu-item-active:text-primary kt-menu-item-active:font-semibold kt-menu-link-hover:!text-primary"
+                  >
+                    UMKM Depok
+                  </span>
+                  <span
+                    class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary ms-auto"
+                    id="sidebarUmkmBadge"
+                    >{{ stats.total_umkm }}</span
+                  >
+                </a>
+              </div>
+
+              <div
+                class="kt-menu-item {% if active_menu == 'wilayah' %}active{% endif %}"
+              >
+                <a
+                  {% if active_menu == 'wilayah' %}aria-current="page"{% endif %}
+                  class="kt-menu-link border border-transparent items-center grow kt-menu-item-active:bg-accent/60 dark:menu-item-active:border-border kt-menu-item-active:rounded-lg hover:bg-accent/60 hover:rounded-lg gap-[10px] ps-[10px] pe-[10px] py-[8px]"
+                  href="{% url 'dashboard:wilayah' %}"
+                  tabindex="0"
+                  title="Analisis Wilayah Indonesia (Praktikum 13)"
+                >
+                  <span
+                    class="kt-menu-icon items-start text-muted-foreground kt-menu-item-active:text-primary kt-menu-link-hover:!text-primary w-[20px]"
+                  >
+                    <i aria-hidden="true" class="ki-filled ki-map text-lg"></i>
+                  </span>
+                  <span
+                    class="kt-menu-title text-sm font-medium text-foreground kt-menu-item-active:text-primary kt-menu-item-active:font-semibold kt-menu-link-hover:!text-primary"
+                  >
+                    Wilayah Indonesia
+                  </span>
+                  <span
+                    class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary ms-auto"
+                    >P13</span
+                  >
+                </a>
+              </div>
+
+              <div
+                class="kt-menu-item {% if active_menu == 'faskes' %}active{% endif %}"
+              >
+                <a
+                  {% if active_menu == 'faskes' %}aria-current="page"{% endif %}
+                  class="kt-menu-link border border-transparent items-center grow kt-menu-item-active:bg-accent/60 dark:menu-item-active:border-border kt-menu-item-active:rounded-lg hover:bg-accent/60 hover:rounded-lg gap-[10px] ps-[10px] pe-[10px] py-[8px]"
+                  href="{% url 'dashboard:faskes' %}"
+                  tabindex="0"
+                  title="Analisis Faskes Depok (Topik Mandiri)"
+                >
+                  <span
+                    class="kt-menu-icon items-start text-muted-foreground kt-menu-item-active:text-primary kt-menu-link-hover:!text-primary w-[20px]"
+                  >
+                    <i
+                      aria-hidden="true"
+                      class="ki-filled ki-compass text-lg"
+                    ></i>
+                  </span>
+                  <span
+                    class="kt-menu-title text-sm font-medium text-foreground kt-menu-item-active:text-primary kt-menu-item-active:font-semibold kt-menu-link-hover:!text-primary"
+                  >
+                    Faskes Depok
+                  </span>
+                  <span
+                    class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary ms-auto"
+                    id="sidebarFaskesBadge"
+                    >{{ stats.total_faskes }}</span
+                  >
+                </a>
+              </div>
+
+              <div class="kt-menu-item pt-2.25 pb-px">
+                <span
+                  class="kt-menu-heading uppercase text-xs font-medium text-muted-foreground ps-[10px] pe-[10px]"
+                >
+                  Referensi &amp; Sistem
+                </span>
+              </div>
+
+              <div
+                class="kt-menu-item {% if active_menu == 'rute' %}active{% endif %}"
+              >
+                <a
+                  {% if active_menu == 'rute' %}aria-current="page"{% endif %}
+                  class="kt-menu-link border border-transparent items-center grow kt-menu-item-active:bg-accent/60 dark:menu-item-active:border-border kt-menu-item-active:rounded-lg hover:bg-accent/60 hover:rounded-lg gap-[10px] ps-[10px] pe-[10px] py-[8px]"
+                  href="{% url 'dashboard:rute' %}"
+                  tabindex="0"
+                  title="Pencari Lokasi, Rute Jalan Riil & Ringkasan Wilayah Depok"
+                >
+                  <span
+                    class="kt-menu-icon items-start text-muted-foreground kt-menu-item-active:text-primary kt-menu-link-hover:!text-primary w-[20px]"
+                  >
+                    <i
+                      aria-hidden="true"
+                      class="ki-filled ki-route text-lg"
+                    ></i>
+                  </span>
+                  <span
+                    class="kt-menu-title text-sm font-medium text-foreground kt-menu-item-active:text-primary kt-menu-item-active:font-semibold kt-menu-link-hover:!text-primary"
+                  >
+                    Pencari &amp; Rute
+                  </span>
+                  <span
+                    class="kt-badge kt-badge-xs kt-badge-outline kt-badge-primary ms-auto"
+                    >Beta</span
+                  >
+                </a>
+              </div>
+
+              <!-- Native Metronic Demo 1 Collapsible Accordion -->
+              <div
+                class="kt-menu-item"
+                data-kt-menu-item-toggle="accordion"
+                data-kt-menu-item-trigger="click"
+              >
+                <button
+                  class="kt-menu-link w-full text-start flex items-center grow cursor-pointer border border-transparent hover:bg-accent/60 hover:rounded-lg gap-[10px] ps-[10px] pe-[10px] py-[8px]"
+                  type="button"
+                >
+                  <span
+                    class="kt-menu-icon items-start text-muted-foreground kt-menu-link-hover:!text-primary w-[20px]"
+                  >
+                    <i
+                      aria-hidden="true"
+                      class="ki-filled ki-folder text-lg"
+                    ></i>
+                  </span>
+                  <span
+                    class="kt-menu-title text-sm font-medium text-foreground kt-menu-item-active:text-primary kt-menu-link-hover:!text-primary"
+                  >
+                    Arsip Praktikum
+                  </span>
+                  <span
+                    class="kt-menu-arrow text-muted-foreground w-[20px] shrink-0 justify-end ms-1 me-[-10px]"
+                  >
+                    <span class="inline-flex kt-menu-item-show:hidden">
+                      <i
+                        aria-hidden="true"
+                        class="ki-filled ki-plus text-[11px]"
+                      ></i>
+                    </span>
+                    <span class="hidden kt-menu-item-show:inline-flex">
+                      <i
+                        aria-hidden="true"
+                        class="ki-filled ki-minus text-[11px]"
+                      ></i>
+                    </span>
+                  </span>
+                </button>
+                <div
+                  class="kt-menu-accordion gap-1 ps-[10px] relative before:absolute before:start-[20px] before:top-0 before:bottom-0 before:border-s before:border-border"
+                >
+                  <div class="kt-menu-item">
+                    <a
+                      class="kt-menu-link border border-transparent items-center grow hover:bg-accent/60 hover:rounded-lg gap-[14px] ps-[10px] pe-[10px] py-[8px]"
+                      href="{% url 'landing' %}"
+                      tabindex="0"
+                    >
+                      <span
+                        class="kt-menu-bullet flex w-[6px] -start-[3px] relative before:absolute before:top-0 before:size-[6px] before:rounded-full before:-translate-y-1/2 kt-menu-item-active:before:bg-primary"
+                      ></span>
+                      <span
+                        class="kt-menu-title text-2sm font-normal text-foreground kt-menu-link-hover:!text-primary"
+                        >Beranda Atlas (/)</span
+                      >
+                    </a>
+                  </div>
+                  <div class="kt-menu-item">
+                    <a
+                      class="kt-menu-link border border-transparent items-center grow hover:bg-accent/60 hover:rounded-lg gap-[14px] ps-[10px] pe-[10px] py-[8px]"
+                      href="{% url 'peta_provinsi' %}"
+                      tabindex="0"
+                    >
+                      <span
+                        class="kt-menu-bullet flex w-[6px] -start-[3px] relative before:absolute before:top-0 before:size-[6px] before:rounded-full before:-translate-y-1/2 kt-menu-item-active:before:bg-primary"
+                      ></span>
+                      <span
+                        class="kt-menu-title text-2sm font-normal text-foreground kt-menu-link-hover:!text-primary"
+                        >Peta 34 Provinsi</span
+                      >
+                    </a>
+                  </div>
+                  <div class="kt-menu-item">
+                    <a
+                      class="kt-menu-link border border-transparent items-center grow hover:bg-accent/60 hover:rounded-lg gap-[14px] ps-[10px] pe-[10px] py-[8px]"
+                      href="{% url 'petani_jawa' %}"
+                      tabindex="0"
+                    >
+                      <span
+                        class="kt-menu-bullet flex w-[6px] -start-[3px] relative before:absolute before:top-0 before:size-[6px] before:rounded-full before:-translate-y-1/2 kt-menu-item-active:before:bg-primary"
+                      ></span>
+                      <span
+                        class="kt-menu-title text-2sm font-normal text-foreground kt-menu-link-hover:!text-primary"
+                        >Choropleth Petani Jawa</span
+                      >
+                    </a>
+                  </div>
+                  <div class="kt-menu-item">
+                    <a
+                      class="kt-menu-link border border-transparent items-center grow hover:bg-accent/60 hover:rounded-lg gap-[14px] ps-[10px] pe-[10px] py-[8px]"
+                      href="/gempabumi/"
+                      tabindex="0"
+                    >
+                      <span
+                        class="kt-menu-bullet flex w-[6px] -start-[3px] relative before:absolute before:top-0 before:size-[6px] before:rounded-full before:-translate-y-1/2 kt-menu-item-active:before:bg-primary"
+                      ></span>
+                      <span
+                        class="kt-menu-title text-2sm font-normal text-foreground kt-menu-link-hover:!text-primary"
+                        >Gempa BMKG</span
+                      >
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="kt-menu-item">
+                <a
+                  class="kt-menu-link border border-transparent items-center grow hover:bg-accent/60 hover:rounded-lg gap-[10px] ps-[10px] pe-[10px] py-[8px]"
+                  href="/admin/"
+                  tabindex="0"
+                  title="Django Admin CRUD"
+                >
+                  <span
+                    class="kt-menu-icon items-start text-muted-foreground kt-menu-link-hover:!text-primary w-[20px]"
+                  >
+                    <i
+                      aria-hidden="true"
+                      class="ki-filled ki-setting-2 text-lg"
+                    ></i>
+                  </span>
+                  <span
+                    class="kt-menu-title text-sm font-medium text-foreground kt-menu-link-hover:!text-primary"
+                  >
+                    Django Admin
+                  </span>
+                </a>
+              </div>
+            </nav>
+            <!-- End Sidebar Menu -->
+          </div>
+        </div>
+      </aside>
+      <!-- End Sidebar -->
+
+      <!-- Wrapper -->
+      <div class="kt-wrapper flex grow flex-col">
+        <!-- Header -->
+        <header
+          class="kt-header fixed top-0 z-10 start-0 end-0 flex items-stretch shrink-0 bg-background border-b border-border"
+          data-kt-sticky="true"
+          data-kt-sticky-class="border-b border-border"
+          data-kt-sticky-name="header"
+          id="header"
+        >
+          <div
+            class="kt-container-fixed flex justify-between items-center lg:gap-4"
+            id="headerContainer"
+          >
+            <!-- Mobile Menu Trigger & Brand -->
+            <div class="flex gap-2.5 lg:hidden items-center -ms-1">
+              <button
+                aria-label="Buka menu navigasi"
+                class="kt-btn kt-btn-icon kt-btn-ghost size-11"
+                data-kt-drawer-toggle="#sidebar"
+                type="button"
+              >
+                <i aria-hidden="true" class="ki-filled ki-menu text-lg"></i>
+              </button>
+              <a
+                class="flex items-center gap-2 font-semibold text-base text-mono atlas-serif"
+                href="{% url 'dashboard:overview' %}"
+              >
+                <span
+                  class="flex items-center justify-center size-7 rounded-md bg-primary text-primary-foreground"
+                >
+                  <svg
+                    aria-hidden="true"
+                    fill="none"
+                    height="14"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="14"
+                  >
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polygon
+                      points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"
+                    ></polygon>
+                  </svg>
+                </span>
+                <span>Dashboard WebGIS</span>
+              </a>
+            </div>
+
+            <!-- Breadcrumb (Desktop) -->
+            <nav
+              aria-label="Breadcrumb"
+              class="hidden lg:flex items-center gap-2 text-sm"
+            >
+              <a
+                class="text-secondary-foreground hover:text-primary"
+                href="{% url 'landing' %}"
+                >Dashboard WebGIS</a
+              >
+              <i
+                aria-hidden="true"
+                class="ki-filled ki-right text-xs text-muted-foreground"
+              ></i>
+              <span class="font-medium text-mono">{{ page_title }}</span>
+            </nav>
+
+            <!-- Topbar Controls: Native Metronic Switch + Portal Link -->
+            <div class="flex items-center gap-2.5">
+              <label
+                class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-border bg-accent/50 text-xs font-medium text-foreground cursor-pointer"
+                for="ktThemeSwitch"
+              >
+                <span class="theme-only-light inline-flex items-center gap-1.5">
+                  <i
+                    aria-hidden="true"
+                    class="ki-filled ki-sun text-base"
+                    style="color: var(--atlas-terracotta)"
+                  ></i>
+                  <span>Light</span>
+                </span>
+                <span class="theme-only-dark inline-flex items-center gap-1.5">
+                  <i
+                    aria-hidden="true"
+                    class="ki-filled ki-moon text-base text-primary"
+                  ></i>
+                  <span>Dark</span>
+                </span>
+                <input
+                  aria-label="Aktifkan mode gelap"
+                  class="kt-switch kt-switch-sm"
+                  data-kt-theme-switch-state="dark"
+                  data-kt-theme-switch-toggle="true"
+                  id="ktThemeSwitch"
+                  type="checkbox"
+                  value="1"
+                />
+              </label>
+
+              <a
+                class="kt-btn kt-btn-sm kt-btn-outline"
+                href="{% url 'landing' %}"
+                title="Kembali ke Halaman Beranda"
+              >
+                <i aria-hidden="true" class="ki-filled ki-home-2 text-sm"></i>
+                <span class="hidden md:inline">Beranda</span>
+              </a>
+            </div>
+          </div>
+        </header>
+        <!-- End Header -->
+
+        <!-- Main Content -->
+        <main class="grow pt-5" id="content">
+          <!-- Page Heading (Editorial Serif H1 + Metronic Demo 1 spacing pb-7.5) -->
+          <div class="kt-container-fixed">
+            <div
+              class="flex flex-wrap items-center lg:items-end justify-between gap-5 pb-7.5"
+            >
+              <div class="flex flex-col justify-center gap-1.5">
+                <h1
+                  class="atlas-serif text-2xl font-semibold leading-none text-mono"
+                >
+                  {{ page_title }}
+                </h1>
+                <div
+                  class="flex items-center gap-2 text-sm font-normal text-secondary-foreground"
+                >
+                  {{ page_subtitle }}
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5">
+                {% block page_actions %}{% endblock %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Body Content -->
+          <div class="kt-container-fixed pb-7.5">
+            {% block content %}{% endblock %}
+          </div>
+        </main>
+        <!-- End Main Content -->
+
+        <!-- Footer -->
+        <footer class="border-t border-border">
+          <div class="kt-container-fixed">
+            <div
+              class="flex flex-col md:flex-row justify-center md:justify-between items-center gap-3 py-5 text-xs text-secondary-foreground"
+            >
+              <div class="flex gap-1.5">
+                <span>2026</span>
+                <span class="font-medium text-foreground"
+                  >Dashboard WebGIS SIG, STT Terpadu Nurul Fikri</span
+                >
+              </div>
+              <div class="flex items-center gap-4">
+                <span>GeoDjango, PostGIS SRID 4326, Leaflet.js</span>
+                <span>Metronic Demo 1</span>
+              </div>
+            </div>
+          </div>
+        </footer>
+      </div>
+      <!-- End Wrapper -->
+    </div>
+    <!-- End Main Shell -->
+
+    <!-- Scripts (Metronic Demo 1 + KTUI + ApexCharts + Leaflet) -->
+    <script src="{% static 'metronic/js/core.bundle.js' %}"></script>
+    <script src="{% static 'metronic/vendors/ktui/ktui.min.js' %}"></script>
+    <script src="{% static 'metronic/vendors/apexcharts/apexcharts.min.js' %}"></script>
+    <script src="{% static 'metronic/vendors/leaflet/leaflet.bundle.js' %}"></script>
+    <script src="{% static 'metronic/js/layouts/demo1.js' %}"></script>
+
+    <!-- Global WebGIS Theme, Editorial Atlas Pin Icons & Map Sync -->
+    <script>
+      (function () {
+        const boundMaps = [];
+        const LEAFLET_IMG_BASE =
+          "{% static 'metronic/vendors/leaflet/images/' %}";
+
+        if (window.L && L.Icon && L.Icon.Default) {
+          L.Icon.Default.mergeOptions({
+            iconRetinaUrl: LEAFLET_IMG_BASE + "marker-icon-2x.png",
+            iconUrl: LEAFLET_IMG_BASE + "marker-icon.png",
+            shadowUrl: LEAFLET_IMG_BASE + "marker-shadow.png",
           });
+        }
+
+        function isDarkMode() {
+          return document.documentElement.classList.contains("dark");
+        }
+
+        function createBaseLayers() {
+          const osm = L.tileLayer(
+            "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            {
+              maxZoom: 19,
+              className: "webgis-osm-tile",
+              attribution: "&copy; OpenStreetMap contributors",
+            },
+          );
+          const esriStreet = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+            {
+              maxZoom: 19,
+              attribution: "Tiles &copy; Esri",
+            },
+          );
+          const esriSat = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            {
+              maxZoom: 19,
+              attribution: "Tiles &copy; Esri",
+            },
+          );
+          return {
+            "OpenStreetMap (Auto Dark)": osm,
+            "Esri Street": esriStreet,
+            "Citra Satelit": esriSat,
+          };
+        }
+
+        function createPinIcon(variant) {
+          // Editorial Atlas Cartographic Forest & Terracotta Pin Palette (including K-Means k0/k1/k2)
+          const palette = {
+            district: { fill: "#1b4332", stroke: "#fcfaf5", inner: "#fcfaf5" },
+            k0: { fill: "#1b4332", stroke: "#fcfaf5", inner: "#fcfaf5" },
+            k1: { fill: "#40916c", stroke: "#fcfaf5", inner: "#fcfaf5" },
+            k2: { fill: "#b54a27", stroke: "#fcfaf5", inner: "#fcfaf5" },
+            rsu: { fill: "#1b4332", stroke: "#fcfaf5", inner: "#fcfaf5" },
+            rsk: { fill: "#b54a27", stroke: "#fcfaf5", inner: "#fcfaf5" },
+            pkm: { fill: "#40916c", stroke: "#fcfaf5", inner: "#fcfaf5" },
+            ku: { fill: "#2a6f97", stroke: "#fcfaf5", inner: "#fcfaf5" },
+            kp: { fill: "#d4a017", stroke: "#fcfaf5", inner: "#fcfaf5" },
+            origin: { fill: "#b54a27", stroke: "#fcfaf5", inner: "#fcfaf5" },
+            inside: { fill: "#2d6a4f", stroke: "#fcfaf5", inner: "#fcfaf5" },
+            outside: { fill: "#6e685d", stroke: "#fcfaf5", inner: "#ede7da" },
+            umkm: { fill: "#b54a27", stroke: "#fcfaf5", inner: "#fcfaf5" },
+          };
+          const c = palette[variant] || palette.district;
+          const size = variant === "origin" ? [30, 40] : [22, 31];
+          const svg =
+            `<svg xmlns="http://www.w3.org/2000/svg" width="${size[0]}" height="${size[1]}" viewBox="0 0 28 38" aria-hidden="true">` +
+            `<path d="M14 1.5C7.1 1.5 1.5 7.1 1.5 14c0 9.4 12.5 22.2 12.5 22.2S26.5 23.4 26.5 14C26.5 7.1 20.9 1.5 14 1.5z" ` +
+            `fill="${c.fill}" stroke="${c.stroke}" stroke-width="2.2" />` +
+            `<circle cx="14" cy="13.5" r="4.5" fill="${c.inner}" />` +
+            `</svg>`;
+          return L.divIcon({
+            className: "webgis-pin-icon",
+            html: svg,
+            iconSize: size,
+            iconAnchor: [size[0] / 2, size[1]],
+            popupAnchor: [0, -size[1] + 4],
+            tooltipAnchor: [0, -size[1] + 8],
+          });
+        }
+
+        function syncMapsTheme() {
+          const dark = isDarkMode();
+          window.dispatchEvent(
+            new CustomEvent("webgis:theme-changed", {
+              detail: { isDark: dark },
+            }),
+          );
+        }
+
+        function invalidateAllMaps() {
+          setTimeout(() => {
+            boundMaps.forEach((entry) => entry.map.invalidateSize());
+          }, 320);
+        }
+
+        window.WebGISTheme = {
+          isDark: isDarkMode,
+          createPinIcon,
+          bindDatatableSearch(inputSelector, datatableSelector) {
+            const input = document.querySelector(inputSelector);
+            const dtEl = document.querySelector(datatableSelector);
+            if (!input || !dtEl) return;
+            let timer = null;
+            const runSearch = () => {
+              if (!window.KTDataTable) return;
+              const instance = window.KTDataTable.getInstance(dtEl);
+              if (instance && typeof instance.search === "function") {
+                instance.search(input.value.trim());
+              }
+            };
+            input.addEventListener("input", () => {
+              clearTimeout(timer);
+              timer = setTimeout(runSearch, 120);
+            });
+          },
+          bindMap(map) {
+            const baseLayers = createBaseLayers();
+            const defaultLayer =
+              baseLayers["OpenStreetMap (Auto Dark)"].addTo(map);
+            L.control
+              .layers(baseLayers, null, { position: "topright" })
+              .addTo(map);
+            const entry = { map, tileLayer: defaultLayer };
+            boundMaps.push(entry);
+            // Auto-invalidate Leaflet tiles whenever flex/grid container changes height (prevents bottom grey strip)
+            const container = map.getContainer();
+            if (container && typeof ResizeObserver !== "undefined") {
+              let roTimer = null;
+              const ro = new ResizeObserver(() => {
+                clearTimeout(roTimer);
+                roTimer = setTimeout(
+                  () => map.invalidateSize({ animate: false }),
+                  60,
+                );
+              });
+              ro.observe(container);
+            }
+            setTimeout(() => map.invalidateSize({ animate: false }), 350);
+            return entry;
+          },
+          chartPalette() {
+            const dark = isDarkMode();
+            return {
+              primary: dark ? "#52b788" : "#1b4332",
+              mid: dark ? "#40916c" : "#2d6a4f",
+              accent: dark ? "#e07a52" : "#b54a27",
+              foreColor: dark ? "#c7c2b6" : "#534e45",
+              gridBorder: dark ? "#27342e" : "#ddd5c5",
+              tooltipTheme: dark ? "dark" : "light",
+            };
+          },
+        };
+
+        let lastDark = isDarkMode();
+        const observer = new MutationObserver(() => {
+          const nowDark = isDarkMode();
+          if (nowDark !== lastDark) {
+            lastDark = nowDark;
+            syncMapsTheme();
+          }
         });
-      });
-    })();
-  </script>
-  {% block extra_scripts %}{% endblock %}
-</body>
+        observer.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ["class"],
+        });
+
+        const sidebarToggle = document.getElementById("sidebar_toggle");
+        if (sidebarToggle) {
+          sidebarToggle.addEventListener("click", () => {
+            setTimeout(() => {
+              const collapsed = document.body.classList.contains(
+                "kt-sidebar-collapse",
+              );
+              sidebarToggle.setAttribute(
+                "aria-expanded",
+                collapsed ? "false" : "true",
+              );
+              invalidateAllMaps();
+            }, 20);
+          });
+        }
+        window.addEventListener("resize", invalidateAllMaps);
+
+        // Clean deterministic accordion handler using native Metronic .kt-accordion classes
+        document
+          .querySelectorAll('[data-webgis-accordion="true"]')
+          .forEach((acc) => {
+            const items = Array.from(
+              acc.querySelectorAll(".kt-accordion-item"),
+            );
+            items.forEach((item) => {
+              const btn = item.querySelector(".kt-accordion-toggle");
+              const content = item.querySelector(".kt-accordion-content");
+              if (!btn || !content) return;
+              btn.setAttribute(
+                "aria-expanded",
+                item.classList.contains("active") ? "true" : "false",
+              );
+              btn.addEventListener("click", () => {
+                const willOpen = !item.classList.contains("active");
+                items.forEach((other) => {
+                  const obtn = other.querySelector(".kt-accordion-toggle");
+                  const ocontent = other.querySelector(".kt-accordion-content");
+                  other.classList.remove("active");
+                  if (obtn) obtn.setAttribute("aria-expanded", "false");
+                  if (ocontent) ocontent.classList.add("hidden");
+                });
+                if (willOpen) {
+                  item.classList.add("active");
+                  btn.setAttribute("aria-expanded", "true");
+                  content.classList.remove("hidden");
+                }
+              });
+            });
+          });
+      })();
+    </script>
+    {% block extra_scripts %}{% endblock %}
+  </body>
 </html>

@@ -1,0 +1,1350 @@
+{% extends 'dashboard/base.html' %}
+
+{% block extra_head %}
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+<style>
+  .explorer-shell {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 600px;
+    overflow: hidden;
+    background: var(--accent);
+  }
+  .explorer-sidebar {
+    width: 326px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    border-inline-end: 1px solid var(--border);
+    background: var(--card);
+    z-index: 3;
+  }
+  .explorer-sidebar.hidden-pane {
+    display: none;
+  }
+  .explorer-list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .explorer-list-item {
+    width: 100%;
+    text-align: left;
+    padding: 10px 11px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .explorer-list-item:hover {
+    background: var(--accent);
+  }
+  .explorer-list-item.active {
+    background: var(--accent);
+    border-color: var(--primary);
+  }
+  .explorer-map-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+  }
+  #explorerCanvas {
+    width: 100%;
+    height: 100%;
+  }
+  .explorer-hud-card {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 5;
+    width: 324px;
+    max-width: calc(100% - 66px);
+    max-height: calc(100% - 28px);
+    overflow-y: auto;
+    padding: 13px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 12px 30px rgba(15, 24, 20, 0.16);
+  }
+  .explorer-rec-btn {
+    width: 100%;
+    text-align: left;
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .explorer-rec-btn:hover {
+    background: var(--accent);
+  }
+  .explorer-rec-btn.active {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  }
+  .explorer-mode-tab.active,
+  .explorer-mode-tab.active i,
+  .explorer-pill.active {
+    background-color: var(--primary) !important;
+    color: var(--primary-foreground) !important;
+    border-color: var(--primary) !important;
+  }
+  .explorer-route-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    cursor: pointer;
+    font-size: 12px;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .explorer-route-option.active {
+    border-color: #2563eb;
+    background: color-mix(in srgb, #2563eb 11%, var(--card));
+  }
+  .maplibregl-popup-content {
+    background: var(--card) !important;
+    color: var(--foreground) !important;
+    border: 1px solid var(--border);
+    border-radius: 12px !important;
+    padding: 12px 14px !important;
+    box-shadow: 0 14px 32px rgba(10, 18, 15, 0.25) !important;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .maplibregl-popup-tip {
+    border-top-color: var(--card) !important;
+    border-bottom-color: var(--card) !important;
+  }
+  .maplibregl-popup-close-button {
+    color: var(--muted-foreground) !important;
+    font-size: 16px;
+    padding: 3px 7px;
+  }
+  @media (max-width: 960px) {
+    .explorer-shell {
+      flex-direction: column;
+      height: auto;
+    }
+    .explorer-sidebar {
+      width: 100%;
+      height: 280px;
+      border-inline-end: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .explorer-map-stage {
+      height: 460px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block page_actions %}
+<div class="flex flex-wrap items-center gap-1.5">
+  <button class="kt-btn kt-btn-sm kt-btn-primary explorer-mode-tab active" data-block="locator" type="button">
+    <i aria-hidden="true" class="ki-filled ki-geolocation text-xs"></i>
+    Direktori Lokasi
+  </button>
+  <button class="kt-btn kt-btn-sm kt-btn-outline explorer-mode-tab" data-block="route" type="button">
+    <i aria-hidden="true" class="ki-filled ki-route text-xs"></i>
+    Rute &amp; Waktu Tempuh
+  </button>
+  <button class="kt-btn kt-btn-sm kt-btn-outline explorer-mode-tab" data-block="analytics" type="button">
+    <i aria-hidden="true" class="ki-filled ki-chart-pie-3 text-xs"></i>
+    Sebaran Wilayah
+  </button>
+  <a class="kt-btn kt-btn-sm kt-btn-outline" href="#metodologiRuteSection">
+    <i aria-hidden="true" class="ki-filled ki-information-2 text-xs"></i>
+    Cara Kerja
+  </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid gap-5 lg:gap-7.5" id="explorerApp"
+     data-geojson-url="{% url 'dashboard:depok_kecamatan_geojson' %}"
+     data-faskes-url="{% url 'dashboard:api_faskes_analisis' %}"
+     data-umkm-url="{% url 'dashboard:api_umkm_analisis' %}"
+     data-geocode-url="{% url 'dashboard:api_geocode' %}">
+
+  <!-- 1. Peta Interaktif 3 Mode (Direktori Lokasi / Rute & Waktu Tempuh / Sebaran Wilayah) -->
+  <div class="kt-card overflow-hidden">
+    <div class="kt-card-header flex-wrap gap-3 py-3.5">
+      <div class="flex flex-col gap-0.5">
+        <h2 class="kt-card-title" id="blockTitle">Direktori Lokasi Faskes Depok</h2>
+        <span class="text-xs text-secondary-foreground" id="blockSubtitle">Cari lokasi pada daftar kiri atau klik titik di peta untuk melihat detail dan menghitung rute tempuh</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="kt-btn kt-btn-sm kt-btn-outline explorer-pill active" data-dataset="faskes" type="button">124 Faskes</button>
+        <button class="kt-btn kt-btn-sm kt-btn-outline explorer-pill" data-dataset="umkm" type="button">190 Coffee Shop</button>
+      </div>
+    </div>
+
+    <div class="explorer-shell">
+      <!-- PANEL KIRI (Mode 1: Direktori Lokasi) -->
+      <aside class="explorer-sidebar" id="locatorSidebar">
+        <div class="p-3.5 border-b border-border flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-semibold text-mono" id="locatorHeading">Daftar Faskes Depok</span>
+            <span class="text-xs webgis-mono text-secondary-foreground" id="locatorCount">0 lokasi</span>
+          </div>
+          <div class="kt-input">
+            <i aria-hidden="true" class="ki-filled ki-magnifier"></i>
+            <input aria-label="Cari nama lokasi, jenis, atau kecamatan" id="locatorSearch" placeholder="Cari nama, jenis, kecamatan..." type="text" />
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="locatorQuickFilters"></div>
+        </div>
+        <div class="explorer-list" id="locatorList">
+          <div class="p-4 text-xs text-secondary-foreground text-center">Memuat data PostGIS Depok...</div>
+        </div>
+      </aside>
+
+      <!-- STAGE PETA VEKTOR GPU (Zero-Jitter WebGL Layers) -->
+      <div class="explorer-map-stage">
+        <div aria-label="Peta interaktif direktori dan rute Kota Depok" id="explorerCanvas"></div>
+
+        <!-- PANEL MELAYANG MODE 2: Rute & Waktu Tempuh (Statis & Bersih) -->
+        <div class="explorer-hud-card hidden flex flex-col gap-2.5" id="routeHudCard">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase text-primary">Rute Jalan Riil Depok</span>
+            <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary">Klik peta = asal</span>
+          </div>
+
+          <div class="flex flex-col gap-2 text-xs">
+            <div class="flex flex-col gap-1">
+              <label class="text-secondary-foreground font-medium" for="routeOriginSelect">Titik Asal (Pin A)</label>
+              <select class="webgis-native-select" id="routeOriginSelect" style="height: 31px; font-size: 12px;">
+                <option selected value="-6.36255,106.844506">Kampus A STT-NF (Cimanggis)</option>
+                <option value="-6.352733,106.832645">Kampus B STT-NF (Lenteng Agung)</option>
+              </select>
+            </div>
+
+            <!-- Geocoding Nominatim untuk cari alamat titik asal sendiri -->
+            <div class="flex flex-col gap-1">
+              <label class="text-secondary-foreground font-medium" for="routeGeocodeInput">Atau Cari Alamat / Area (Nominatim)</label>
+              <div class="flex items-center gap-1.5">
+                <input class="kt-input" id="routeGeocodeInput" placeholder="Contoh: Stasiun UI, Sawangan..." style="height: 30px; font-size: 12px;" type="text" />
+                <button class="kt-btn kt-btn-sm kt-btn-outline shrink-0" id="btnRouteGeocode" style="height: 30px; padding: 0 10px;" type="button">Cari</button>
+              </div>
+              <div class="hidden flex flex-col gap-1 mt-0.5" id="routeGeocodeResults"></div>
+              <span class="text-muted-foreground hidden" id="routeOriginCustomTag" style="font-size: 11px;"></span>
+            </div>
+
+            <!-- 3 Lokasi Terdekat dari Titik Asal (Berdasarkan Jarak Spasial) -->
+            <div class="flex flex-col gap-1.5 pt-1 border-t border-border">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-secondary-foreground font-medium" id="routeQuickRecsTitle">3 Faskes Terdekat dari Titik Asal</span>
+                <div class="flex items-center gap-2" id="routeFaskesMiniFilters" style="font-size: 11px;">
+                  <label class="inline-flex items-center gap-1 cursor-pointer text-secondary-foreground">
+                    <input id="chkNearest24h" style="accent-color: var(--primary);" type="checkbox" />
+                    <span>24 Jam</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer text-secondary-foreground">
+                    <input id="chkNearestBpjs" style="accent-color: var(--primary);" type="checkbox" />
+                    <span>BPJS</span>
+                  </label>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1" id="routeQuickRecs"></div>
+            </div>
+
+            <div class="flex flex-col gap-1 pt-1 border-t border-border">
+              <label class="text-secondary-foreground font-medium" for="routeDestSelect">Atau Pilih Tujuan Bebas (Pin B)</label>
+              <select class="webgis-native-select" id="routeDestSelect" style="height: 31px; font-size: 12px;"></select>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5" id="routeOptionsList">
+            <div class="text-xs text-secondary-foreground">Menghitung rute jaringan jalan...</div>
+          </div>
+
+          <div class="p-2.5 rounded-lg bg-accent/70 border border-border text-xs flex flex-col gap-1" id="routeComparisonBox">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-secondary-foreground">Jarak Garis Lurus (Haversine)</span>
+              <span class="font-semibold text-mono webgis-mono whitespace-nowrap" id="routeStraightDist">-</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-secondary-foreground">Rasio Kelokan Jalan</span>
+              <span class="font-semibold text-primary webgis-mono whitespace-nowrap" id="routeDetourRatio">-</span>
+            </div>
+            <span class="text-muted-foreground" style="font-size: 11px; line-height: 1.4;">
+              Estimasi waktu memakai kecepatan jalan normal OSM (tanpa data kemacetan live).
+            </span>
+          </div>
+        </div>
+
+        <!-- PANEL MELAYANG MODE 3: Ringkasan Sebaran Wilayah -->
+        <div class="explorer-hud-card hidden flex flex-col gap-3" id="analyticsHudCard">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase text-primary" id="anHudLabel">SEBARAN FASKES DEPOK</span>
+            <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-success">11 Kecamatan</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="text-2xl font-semibold text-mono webgis-mono" id="anHudTotal">-</span>
+            <span class="text-xs text-secondary-foreground" id="anHudSub">-</span>
+          </div>
+          <div class="border-t border-border pt-2.5 flex flex-col gap-2 text-xs" id="anHudBars"></div>
+          <div class="p-2.5 rounded-lg bg-accent/70 border border-border text-xs" id="anHudHoverBox">
+            Arahkan kursor ke poligon atau gelembung kecamatan untuk melihat detail wilayah.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kt-card-footer flex-wrap justify-between gap-3 py-3 text-xs text-secondary-foreground">
+      <div class="flex flex-wrap items-center gap-2.5" id="explorerLegendBar">
+        <span class="font-medium text-foreground">Pin Faskes:</span>
+        <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#10b981;"></span>RSU</span>
+        <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#f97316;"></span>RSK</span>
+        <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#22c55e;"></span>Puskesmas</span>
+        <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#38bdf8;"></span>K. Utama</span>
+        <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#eab308;"></span>K. Pratama</span>
+      </div>
+      <span>&copy; CARTO &middot; &copy; OpenStreetMap contributors &middot; MapLibre GL JS &middot; OSRM</span>
+    </div>
+  </div>
+
+  <!-- 2. Penjelasan Fitur, Cara Kerja Rute & Sumber Data (Metronic Native Accordion) -->
+  <div class="kt-card" id="metodologiRuteSection">
+    <div class="kt-card-header flex-wrap gap-3 py-3.5">
+      <div class="flex flex-col gap-0.5">
+        <h2 class="kt-card-title">Cara Kerja Fitur, Perhitungan Rute &amp; Sumber Data</h2>
+        <span class="text-xs text-secondary-foreground">Klik judul di bawah untuk memahami fungsi 3 mode, cara OSRM menghitung rute jalan riil, dan sumber datanya</span>
+      </div>
+      <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary">PostGIS · Jaringan Jalan OSM</span>
+    </div>
+    <div class="kt-card-content px-5 py-1">
+      <div class="kt-accordion" data-webgis-accordion="true">
+        <div class="kt-accordion-item" data-kt-accordion-item="true">
+          <button class="kt-accordion-toggle" data-kt-accordion-toggle="#ruteAcc1" type="button">
+            <span class="kt-accordion-title text-sm">1. Fungsi 3 Mode di Halaman Pencari &amp; Rute</span>
+            <span class="kt-accordion-indicator">
+              <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
+              <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
+            </span>
+          </button>
+          <div class="kt-accordion-content hidden" id="ruteAcc1">
+            <div class="kt-accordion-wrapper text-xs text-secondary-foreground flex flex-col gap-1.5" style="line-height: 1.6;">
+              <p><strong>Direktori Lokasi:</strong> Memudahkan pencarian cepat seluruh 124 Faskes maupun 190 Coffee Shop Depok lewat daftar sisi kiri yang tersinkronisasi langsung dengan titik peta WebGL. Klik satu lokasi untuk melihat detail dan langsung menghitung rute menuju titik tersebut.</p>
+              <p><strong>Rute &amp; Waktu Tempuh:</strong> Menghitung rute perjalanan sebenarnya menyusuri jalan Kota Depok dari titik asal tetap (<strong>Kampus A &amp; B STT-NF</strong>), pencarian alamat sekitar Depok (<strong>Nominatim</strong>), atau klik peta bebas. Dilengkapi daftar <strong>3 lokasi terdekat</strong> berdasarkan jarak spasial (bukan rekomendasi medis; pemilihan faskes nyata tetap menyesuaikan kebutuhan layanan dan ketentuan BPJS).</p>
+              <p><strong>Sebaran Wilayah:</strong> Menampilkan ringkasan kepadatan 11 kecamatan dalam bentuk gelembung proporsional dan kartu analitik melayang untuk menyorot ketimpangan akses (seperti Kec. Limo dan Cipayung yang belum memiliki Rumah Sakit).</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="kt-accordion-item" data-kt-accordion-item="true">
+          <button class="kt-accordion-toggle" data-kt-accordion-toggle="#ruteAcc2" type="button">
+            <span class="kt-accordion-title text-sm">2. Dari Mana Rute &amp; Estimasi Durasi Dihitung? (Apakah Mengikuti Arah Jalan?)</span>
+            <span class="kt-accordion-indicator">
+              <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
+              <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
+            </span>
+          </button>
+          <div class="kt-accordion-content hidden" id="ruteAcc2">
+            <div class="kt-accordion-wrapper text-xs text-secondary-foreground flex flex-col gap-1.5" style="line-height: 1.6;">
+              <p><strong>Ya, mengikuti jaringan dan arah jalan nyata:</strong> Rute dihitung oleh mesin routing terbuka <strong>OSRM (Open Source Routing Machine)</strong> menggunakan graf jalan Kota Depok dari <strong>OpenStreetMap (OSM)</strong>. Algoritma memperhitungkan bentuk ruas jalan, aturan jalan satu arah (<code>oneway</code>), larangan belok, serta pembatas jalur kendaraan roda empat.</p>
+              <p><strong>Cara hitung estimasi durasi &amp; batasannya:</strong> OSRM menjumlahkan <em>panjang tiap segmen jalan dibagi kecepatan standar kelas jalan</em> (jalan arteri/primer lebih cepat dibanding jalan permukiman) ditambah penalti belokan. <strong>Catatan penting:</strong> estimasi ini mencerminkan <em>kondisi lalu lintas normal (free-flow)</em> dan belum memperhitungkan kemacetan real-time seperti di koridor Margonda pada jam sibuk.</p>
+              <p><strong>Rasio Kelokan Jalan (Detour Factor):</strong> Perbandingan jarak tempuh lewat jalan riil dibagi jarak garis lurus (Haversine). Nilai rasio yang tinggi (misal &gt; 1,5&times;) menunjukkan warga harus memutar cukup jauh karena keterbatasan akses jalan penghubung antar-kecamatan.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="kt-accordion-item" data-kt-accordion-item="true">
+          <button class="kt-accordion-toggle" data-kt-accordion-toggle="#ruteAcc3" type="button">
+            <span class="kt-accordion-title text-sm">3. Sumber Data Titik &amp; Mengapa Titik Peta Dirender Stabil di GPU (WebGL)</span>
+            <span class="kt-accordion-indicator">
+              <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
+              <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
+            </span>
+          </button>
+          <div class="kt-accordion-content hidden" id="ruteAcc3">
+            <div class="kt-accordion-wrapper text-xs text-secondary-foreground flex flex-col gap-1.5" style="line-height: 1.6;">
+              <p><strong>Data Spasial Live PostGIS:</strong> Seluruh titik <strong>124 Faskes</strong> (Dinkes Kota Depok, SIRS Kemenkes, audit Google Maps &amp; OSM), <strong>190 Coffee Shop</strong> (beserta klaster K-Means++), dan <strong>11 poligon kecamatan</strong> ditarik langsung secara real-time dari basis data PostgreSQL/PostGIS (<code>dbwebgis</code>). Setiap perubahan lewat fitur CRUD di dashboard utama otomatis tercermin di halaman ini.</p>
+              <p><strong>Render WebGL Langsung:</strong> Seluruh titik lokasi, poligon, dan garis rute digambar langsung pada layer GPU WebGL (bukan ratusan elemen HTML terpisah) sehingga pergerakan peta saat di-zoom atau digeser tetap ringan, stabil, dan tidak goyang.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+  (function () {
+    const appEl = document.getElementById('explorerApp');
+    const geojsonUrl = appEl.dataset.geojsonUrl;
+    const faskesUrl = appEl.dataset.faskesUrl;
+    const umkmUrl = appEl.dataset.umkmUrl;
+    const geocodeUrl = appEl.dataset.geocodeUrl;
+
+    let activeBlock = 'locator'; // 'locator' | 'route' | 'analytics'
+    let activeDataset = 'faskes'; // 'faskes' | 'umkm'
+    let quickFilter = 'all';
+
+    let districtsGeo = null;
+    let faskesData = null;
+    let umkmData = null;
+
+    let styleReady = false;
+    let activePopup = null;
+    let selectedItemId = null;
+
+    // Static route state (default: Kampus A STT-NF Cimanggis)
+    let originCoord = [106.844506, -6.36255]; // [lng, lat]
+    let destItem = null;
+    let routeList = [];
+    let selectedRouteIdx = 0;
+
+    const JENIS_COLOR = {
+      'RS Umum': '#10b981',
+      'RS Khusus': '#f97316',
+      'Puskesmas': '#22c55e',
+      'Klinik Utama': '#38bdf8',
+      'Klinik Pratama': '#eab308',
+    };
+    const KLASTER_COLOR = { 0: '#10b981', 1: '#38bdf8', 2: '#f97316' };
+
+    function escapeHtml(val) {
+      return String(val ?? '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
+      }[ch]));
+    }
+
+    function haversineKm(a, b) {
+      const R = 6371.0;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(b[1] - a[1]);
+      const dLon = toRad(b[0] - a[0]);
+      const s = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[1])) * Math.cos(toRad(b[1])) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+    }
+
+    function getCartoStyle() {
+      return window.WebGISTheme.isDark()
+        ? 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
+        : 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
+    }
+
+    const map = new maplibregl.Map({
+      container: 'explorerCanvas',
+      style: getCartoStyle(),
+      center: [106.814, -6.398],
+      zoom: 12.1,
+      antialias: true,
+      attributionControl: false,
+    });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'bottom-right');
+
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => map.resize()).observe(document.querySelector('.explorer-map-stage'));
+    }
+
+    function updateLegendBar() {
+      const el = document.getElementById('explorerLegendBar');
+      if (activeBlock === 'route') {
+        el.innerHTML =
+          '<span class="font-medium text-foreground">Legenda Rute:</span>' +
+          '<span class="inline-flex items-center gap-1.5"><span class="rounded-full size-2.5" style="background:#ec4899;"></span>Pin A (Asal)</span>' +
+          '<span class="inline-flex items-center gap-1.5"><span class="rounded-full size-2.5" style="background:#10b981;"></span>Pin B (Tujuan)</span>' +
+          '<span class="inline-flex items-center gap-1.5"><span style="display:inline-block;width:16px;height:3px;background:#2563eb;border-radius:2px;"></span>Rute Aktif</span>' +
+          '<span class="inline-flex items-center gap-1.5"><span style="display:inline-block;width:16px;height:0;border-top:2px dashed #64748b;"></span>Alternatif</span>';
+        return;
+      }
+      if (activeBlock === 'analytics') {
+        el.innerHTML = activeDataset === 'faskes'
+          ? '<span class="font-medium text-foreground">Gelembung Wilayah:</span>' +
+            '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#ef4444;"></span>Tanpa RS (Limo, Cipayung)</span>' +
+            '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#10b981;"></span>Memiliki RS (9 Kecamatan)</span>'
+          : '<span class="font-medium text-foreground">Gelembung Wilayah:</span>' +
+            '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#3b82f6;"></span>Ukuran gelembung proporsional terhadap jumlah Coffee Shop</span>';
+        return;
+      }
+      if (activeDataset === 'faskes') {
+        el.innerHTML =
+          '<span class="font-medium text-foreground">Pin Faskes:</span>' +
+          '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#10b981;"></span>RSU</span>' +
+          '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#f97316;"></span>RSK</span>' +
+          '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#22c55e;"></span>Puskesmas</span>' +
+          '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#38bdf8;"></span>K. Utama</span>' +
+          '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#eab308;"></span>K. Pratama</span>';
+      } else {
+        el.innerHTML =
+          '<span class="font-medium text-foreground">Klaster UMKM:</span>' +
+          '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#10b981;"></span>K0 Premium</span>' +
+          '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#38bdf8;"></span>K1 Menengah</span>' +
+          '<span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#f97316;"></span>K2 Ekonomis</span>';
+      }
+    }
+
+    function clearVectorLayers() {
+      if (activePopup) { activePopup.remove(); activePopup = null; }
+      if (!styleReady) return;
+      const layerIds = [
+        'exp-districts-fill', 'exp-districts-line',
+        'exp-locator-points', 'exp-locator-selected',
+        'exp-analytics-bubbles', 'exp-analytics-labels',
+        'exp-route-alt', 'exp-route-main-casing', 'exp-route-main',
+        'exp-route-endpoints', 'exp-route-endlabels',
+      ];
+      layerIds.forEach((id) => { if (map.getLayer(id)) map.removeLayer(id); });
+      const srcIds = [
+        'exp-districts', 'exp-locator-src', 'exp-analytics-pts',
+        'exp-route-alt-src', 'exp-route-main-src', 'exp-route-end-src',
+      ];
+      srcIds.forEach((id) => { if (map.getSource(id)) map.removeSource(id); });
+    }
+
+    function currentItems() {
+      if (activeDataset === 'faskes') return (faskesData && faskesData.points) || [];
+      return (umkmData && umkmData.points) || [];
+    }
+
+    // -------------------------------------------------------------------------
+    // MODE 1: Direktori Lokasi (100% WebGL GPU Layer — 60 FPS & Zero Jitter!)
+    // -------------------------------------------------------------------------
+    const locatorSearch = document.getElementById('locatorSearch');
+    const locatorListEl = document.getElementById('locatorList');
+    const locatorQuickEl = document.getElementById('locatorQuickFilters');
+
+    function renderQuickFilterPills() {
+      const pills = activeDataset === 'faskes'
+        ? [
+            { id: 'all', label: 'Semua' },
+            { id: 'rs', label: 'Rumah Sakit' },
+            { id: '24h', label: '24 Jam' },
+            { id: 'bpjs', label: 'BPJS' },
+          ]
+        : [
+            { id: 'all', label: 'Semua' },
+            { id: 'k0', label: 'K0 Premium' },
+            { id: 'k1', label: 'K1 Menengah' },
+            { id: 'k2', label: 'K2 Ekonomis' },
+          ];
+      locatorQuickEl.innerHTML = pills
+        .map(
+          (p) =>
+            `<button type="button" class="kt-btn kt-btn-sm kt-btn-outline explorer-pill ${quickFilter === p.id ? 'active' : ''}" data-qf="${p.id}" style="height:24px;padding:0 8px;font-size:11px;">${p.label}</button>`
+        )
+        .join('');
+    }
+
+    function getFilteredLocatorItems() {
+      const q = locatorSearch.value.trim().toLowerCase();
+      return currentItems().filter((item) => {
+        if (activeDataset === 'faskes') {
+          if (quickFilter === 'rs' && !item.jenis.toLowerCase().includes('rs ')) return false;
+          if (quickFilter === '24h' && !item.igd_24_jam) return false;
+          if (quickFilter === 'bpjs' && item.status_bpjs !== true) return false;
+        } else {
+          if (quickFilter === 'k0' && item.klaster !== 0) return false;
+          if (quickFilter === 'k1' && item.klaster !== 1) return false;
+          if (quickFilter === 'k2' && item.klaster !== 2) return false;
+        }
+        if (!q) return true;
+        return (
+          item.nama.toLowerCase().includes(q) ||
+          item.kecamatan.toLowerCase().includes(q) ||
+          (item.jenis || item.kategori || '').toLowerCase().includes(q) ||
+          (item.alamat || '').toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function highlightSelectedWebGL(id) {
+      if (styleReady && map.getLayer('exp-locator-selected')) {
+        map.setFilter('exp-locator-selected', ['==', ['get', 'id'], Number(id || -1)]);
+      }
+    }
+
+    function openLocatorPopup(item, fly) {
+      selectedItemId = item.id;
+      highlightSelectedWebGL(item.id);
+      document.querySelectorAll('.explorer-list-item').forEach((el) => {
+        el.classList.toggle('active', Number(el.dataset.id) === item.id);
+      });
+
+      if (fly) {
+        map.flyTo({ center: [item.longitude, item.latitude], zoom: Math.max(map.getZoom(), 14.2), duration: 650 });
+      }
+      if (activePopup) activePopup.remove();
+
+      const metaLine = activeDataset === 'faskes'
+        ? `<span style="opacity:.85">${escapeHtml(item.jenis)} · KEC. ${escapeHtml(item.kecamatan)}</span><br/>
+           <span style="font-size:11px;opacity:.8">${escapeHtml(item.alamat || '-')}</span><br/>
+           <div style="display:flex;gap:8px;margin-top:6px;font-size:11px;flex-wrap:wrap;">
+             <span>★ <b>${Number(item.rating || 0).toFixed(1)}</b> (${Number(item.jml_review || 0).toLocaleString('id-ID')})</span>
+             <span>${item.status_bpjs ? '● BPJS' : '○ Non-BPJS'}</span>
+             <span>${item.igd_24_jam ? '● 24 Jam' : 'Reguler'}</span>
+           </div>`
+        : `<span style="opacity:.85">${escapeHtml(item.kategori || 'Coffee Shop')} · KEC. ${escapeHtml(item.kecamatan)}</span><br/>
+           <div style="display:flex;gap:8px;margin-top:6px;font-size:11px;flex-wrap:wrap;">
+             <span>★ <b>${Number(item.rating || 0).toFixed(1)}</b> (${Number(item.jml_review || 0).toLocaleString('id-ID')})</span>
+             <span>K${item.klaster}: ${escapeHtml(item.label_klaster)}</span>
+           </div>`;
+
+      activePopup = new maplibregl.Popup({ offset: 12, maxWidth: '280px' })
+        .setLngLat([item.longitude, item.latitude])
+        .setHTML(
+          `<div>
+            <div style="font-weight:700;font-size:13px;margin-bottom:2px;">${escapeHtml(item.nama)}</div>
+            ${metaLine}
+            <div style="margin-top:9px;padding-top:8px;border-top:1px solid rgba(128,128,128,.22);display:flex;justify-content:flex-end;">
+              <button type="button" class="kt-btn kt-btn-sm kt-btn-primary popup-route-btn" data-id="${item.id}" style="height:26px;padding:0 10px;font-size:11px;">Hitung Rute ke Sini &rarr;</button>
+            </div>
+          </div>`
+        )
+        .addTo(map);
+    }
+
+    function renderLocatorBlock() {
+      clearVectorLayers();
+      renderQuickFilterPills();
+      updateLegendBar();
+
+      const items = getFilteredLocatorItems();
+      document.getElementById('locatorHeading').textContent =
+        activeDataset === 'faskes' ? 'Daftar Faskes Depok' : 'Daftar Coffee Shop Depok';
+      document.getElementById('locatorCount').textContent = `${items.length} lokasi`;
+
+      if (items.length === 0) {
+        locatorListEl.innerHTML = '<div class="p-4 text-xs text-secondary-foreground text-center">Tidak ada lokasi yang cocok.</div>';
+      } else {
+        locatorListEl.innerHTML = items
+          .slice(0, 100)
+          .map((it) => {
+            const isFaskes = activeDataset === 'faskes';
+            const statusDot = isFaskes
+              ? (it.igd_24_jam
+                  ? '<span style="color:#10b981;font-weight:600;">● 24 Jam</span>'
+                  : '<span class="text-secondary-foreground">● Reguler</span>')
+              : `<span style="color:${KLASTER_COLOR[it.klaster] || '#10b981'};font-weight:600;">★ ${Number(it.rating || 0).toFixed(1)}</span>`;
+            const subLine = isFaskes
+              ? `${escapeHtml(it.jenis)} · ${escapeHtml(it.kecamatan)}`
+              : `K${it.klaster} ${escapeHtml(it.label_klaster)} · ${escapeHtml(it.kecamatan)}`;
+            const footLine = isFaskes
+              ? `★ ${Number(it.rating || 0).toFixed(1)} · ${escapeHtml(it.akses_jalan || '-')} · ${it.status_bpjs ? 'BPJS' : 'Non-BPJS'}`
+              : `${Number(it.jml_review || 0).toLocaleString('id-ID')} ulasan · ${escapeHtml(it.harga_label || '')}`;
+
+            return `
+              <button type="button" class="explorer-list-item ${selectedItemId === it.id ? 'active' : ''}" data-id="${it.id}">
+                <div class="flex items-start justify-between gap-2">
+                  <span class="text-xs font-semibold text-mono">${escapeHtml(it.nama)}</span>
+                  <span class="text-xs shrink-0">${statusDot}</span>
+                </div>
+                <div class="text-xs text-secondary-foreground mt-0.5">${subLine}</div>
+                <div class="text-xs text-muted-foreground mt-1 webgis-mono">${footLine}</div>
+              </button>`;
+          })
+          .join('');
+      }
+
+      if (!styleReady) return;
+      const dark = window.WebGISTheme.isDark();
+
+      if (districtsGeo) {
+        map.addSource('exp-districts', { type: 'geojson', data: districtsGeo });
+        map.addLayer({
+          id: 'exp-districts-line',
+          type: 'line',
+          source: 'exp-districts',
+          paint: {
+            'line-color': dark ? 'rgba(148, 163, 184, 0.32)' : 'rgba(27, 67, 50, 0.28)',
+            'line-width': 1.4,
+          },
+        });
+      }
+
+      // GPU-accelerated GeoJSON point source (zero DOM marker lag or wobble!)
+      const fc = {
+        type: 'FeatureCollection',
+        features: items
+          .filter((it) => it.latitude && it.longitude)
+          .map((it) => ({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [it.longitude, it.latitude] },
+            properties: {
+              id: it.id,
+              color:
+                activeDataset === 'faskes'
+                  ? (JENIS_COLOR[it.jenis] || '#10b981')
+                  : (KLASTER_COLOR[it.klaster] || '#10b981'),
+              is_rs: activeDataset === 'faskes' && it.jenis.includes('RS ') ? 1 : 0,
+            },
+          })),
+      };
+
+      map.addSource('exp-locator-src', { type: 'geojson', data: fc });
+      map.addLayer({
+        id: 'exp-locator-points',
+        type: 'circle',
+        source: 'exp-locator-src',
+        paint: {
+          'circle-radius': [
+            'interpolate', ['linear'], ['zoom'],
+            11, ['case', ['==', ['get', 'is_rs'], 1], 6.5, 5],
+            15, ['case', ['==', ['get', 'is_rs'], 1], 9.5, 7.5],
+          ],
+          'circle-color': ['get', 'color'],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 2,
+        },
+      });
+      map.addLayer({
+        id: 'exp-locator-selected',
+        type: 'circle',
+        source: 'exp-locator-src',
+        filter: ['==', ['get', 'id'], Number(selectedItemId || -1)],
+        paint: {
+          'circle-radius': 13,
+          'circle-color': ['get', 'color'],
+          'circle-opacity': 0.25,
+          'circle-stroke-color': ['get', 'color'],
+          'circle-stroke-width': 2.5,
+        },
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // MODE 2: Rute & Waktu Tempuh (Statis, Bersih, Berbasis Jaringan Jalan OSRM)
+    // -------------------------------------------------------------------------
+    function renderNearestQuickRecs() {
+      const box = document.getElementById('routeQuickRecs');
+      const titleEl = document.getElementById('routeQuickRecsTitle');
+      const miniFilterWrap = document.getElementById('routeFaskesMiniFilters');
+      const only24h = document.getElementById('chkNearest24h').checked;
+      const onlyBpjs = document.getElementById('chkNearestBpjs').checked;
+
+      if (miniFilterWrap) {
+        miniFilterWrap.classList.toggle('hidden', activeDataset !== 'faskes');
+      }
+
+      let items = currentItems().filter((it) => it.latitude && it.longitude);
+      if (activeDataset === 'faskes') {
+        if (only24h) items = items.filter((it) => it.igd_24_jam === true);
+        if (onlyBpjs) items = items.filter((it) => it.status_bpjs === true);
+      }
+      if (!items.length) {
+        box.innerHTML = '<div class="text-xs text-secondary-foreground">Tidak ada faskes yang cocok dengan filter tersebut.</div>';
+        return;
+      }
+
+      const withDist = items
+        .map((it) => ({ item: it, km: haversineKm(originCoord, [it.longitude, it.latitude]) }))
+        .sort((a, b) => a.km - b.km);
+
+      let recs = [];
+      if (activeDataset === 'faskes') {
+        titleEl.textContent = '3 Faskes Terdekat';
+        recs = withDist.slice(0, 3).map((x, idx) => ({
+          tag: `#${idx + 1} · ${x.item.jenis}${x.item.status_bpjs ? ' · BPJS' : ' · Non-BPJS'}${x.item.igd_24_jam ? ' · 24 Jam' : ''}`,
+          ...x,
+        }));
+      } else {
+        titleEl.textContent = '3 Coffee Shop Terdekat';
+        recs = withDist.slice(0, 3).map((x, idx) => ({
+          tag: `#${idx + 1} · K${x.item.klaster} (★ ${Number(x.item.rating || 0).toFixed(1)})`,
+          ...x,
+        }));
+      }
+
+      box.innerHTML = recs
+        .map(
+          (r) => `
+          <button type="button" class="explorer-rec-btn ${destItem && destItem.id === r.item.id ? 'active' : ''}" data-rec-id="${r.item.id}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-primary font-semibold" style="font-size:10.5px;">${escapeHtml(r.tag)}</span>
+              <span class="webgis-mono text-secondary-foreground whitespace-nowrap" style="font-size:10.5px;">~${r.km.toFixed(1)} km</span>
+            </div>
+            <div class="font-medium text-mono truncate" style="font-size:11.5px;">${escapeHtml(r.item.nama)}</div>
+          </button>`
+        )
+        .join('');
+    }
+
+    function populateRouteDestSelect() {
+      const sel = document.getElementById('routeDestSelect');
+      const items = currentItems();
+      const sorted = activeDataset === 'faskes'
+        ? [...items].sort((a, b) => {
+            const aRs = a.jenis.includes('RS ') ? 0 : 1;
+            const bRs = b.jenis.includes('RS ') ? 0 : 1;
+            if (aRs !== bRs) return aRs - bRs;
+            return a.nama.localeCompare(b.nama);
+          })
+        : [...items].sort((a, b) => (b.rating || 0) - (a.rating || 0));
+
+      sel.innerHTML = sorted
+        .map((it) => `<option value="${it.id}">${escapeHtml(it.nama)} (${escapeHtml(it.kecamatan)})</option>`)
+        .join('');
+
+      if (destItem && sorted.some((x) => x.id === destItem.id)) {
+        sel.value = String(destItem.id);
+      } else if (sorted[0]) {
+        const nearest = [...items].sort((a, b) => haversineKm(originCoord, [a.longitude, a.latitude]) - haversineKm(originCoord, [b.longitude, b.latitude]))[0];
+        destItem = nearest || sorted[0];
+        sel.value = String(destItem.id);
+      }
+      renderNearestQuickRecs();
+    }
+
+    function drawSelectedRouteOnMap() {
+      if (!styleReady || !destItem || !routeList.length) return;
+      clearVectorLayers();
+      updateLegendBar();
+
+      const dark = window.WebGISTheme.isDark();
+      if (districtsGeo) {
+        map.addSource('exp-districts', { type: 'geojson', data: districtsGeo });
+        map.addLayer({
+          id: 'exp-districts-line',
+          type: 'line',
+          source: 'exp-districts',
+          paint: {
+            'line-color': dark ? 'rgba(148, 163, 184, 0.24)' : 'rgba(27, 67, 50, 0.22)',
+            'line-width': 1.2,
+          },
+        });
+      }
+
+      // Alternative routes (dashed muted slate underneath)
+      const altFeatures = routeList
+        .filter((_, i) => i !== selectedRouteIdx)
+        .map((r) => ({ type: 'Feature', geometry: r.geometry }));
+      map.addSource('exp-route-alt-src', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: altFeatures },
+      });
+      map.addLayer({
+        id: 'exp-route-alt',
+        type: 'line',
+        source: 'exp-route-alt-src',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': dark ? '#64748b' : '#94a3b8',
+          'line-width': 4,
+          'line-opacity': 0.65,
+          'line-dasharray': [2, 1.5],
+        },
+      });
+
+      const activeR = routeList[selectedRouteIdx];
+      map.addSource('exp-route-main-src', {
+        type: 'geojson',
+        data: { type: 'Feature', geometry: activeR.geometry },
+      });
+      map.addLayer({
+        id: 'exp-route-main-casing',
+        type: 'line',
+        source: 'exp-route-main-src',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': dark ? '#0f172a' : '#ffffff',
+          'line-width': 8.5,
+          'line-opacity': 0.85,
+        },
+      });
+      map.addLayer({
+        id: 'exp-route-main',
+        type: 'line',
+        source: 'exp-route-main-src',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#2563eb',
+          'line-width': 5,
+          'line-opacity': 0.96,
+        },
+      });
+
+      // Endpoints A (Asal) & B (Tujuan) rendered natively on GPU WebGL (zero jitter!)
+      const endFc = {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: originCoord },
+            properties: { label: 'A', color: '#ec4899' },
+          },
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [destItem.longitude, destItem.latitude] },
+            properties: { label: 'B', color: '#10b981' },
+          },
+        ],
+      };
+      map.addSource('exp-route-end-src', { type: 'geojson', data: endFc });
+      map.addLayer({
+        id: 'exp-route-endpoints',
+        type: 'circle',
+        source: 'exp-route-end-src',
+        paint: {
+          'circle-radius': 13,
+          'circle-color': ['get', 'color'],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 2.5,
+        },
+      });
+      map.addLayer({
+        id: 'exp-route-endlabels',
+        type: 'symbol',
+        source: 'exp-route-end-src',
+        layout: {
+          'text-field': ['get', 'label'],
+          'text-size': 12,
+          'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
+          'text-allow-overlap': true,
+        },
+        paint: { 'text-color': '#ffffff' },
+      });
+
+      // Update Haversine vs Road comparison
+      const straightKm = haversineKm(originCoord, [destItem.longitude, destItem.latitude]);
+      const roadKm = activeR.distance / 1000;
+      const ratio = straightKm > 0.05 ? roadKm / straightKm : 1.0;
+      document.getElementById('routeStraightDist').textContent = `${straightKm.toFixed(2)} km`;
+      document.getElementById('routeDetourRatio').textContent = `${ratio.toFixed(2)}× lebih jauh`;
+
+      const coords = activeR.geometry.coordinates;
+      const bounds = new maplibregl.LngLatBounds();
+      coords.forEach((c) => bounds.extend(c));
+      map.fitBounds(bounds, { padding: { top: 70, bottom: 70, left: 335, right: 60 }, duration: 700 });
+    }
+
+    async function fetchAndRenderRoute() {
+      if (!destItem) populateRouteDestSelect();
+      if (!destItem) return;
+
+      const optBox = document.getElementById('routeOptionsList');
+      optBox.innerHTML = '<div class="text-xs text-secondary-foreground">Menghitung rute jaringan jalan Depok...</div>';
+
+      const url = `https://router.project-osrm.org/route/v1/driving/${originCoord[0]},${originCoord[1]};${destItem.longitude},${destItem.latitude}?alternatives=true&overview=full&geometries=geojson`;
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!res.ok || !data.routes || !data.routes.length) throw new Error('No route');
+        routeList = data.routes;
+      } catch (e) {
+        const straightKm = haversineKm(originCoord, [destItem.longitude, destItem.latitude]);
+        routeList = [{
+          distance: straightKm * 1000,
+          duration: (straightKm / 28) * 3600,
+          geometry: { type: 'LineString', coordinates: [originCoord, [destItem.longitude, destItem.latitude]] },
+        }];
+      }
+
+      selectedRouteIdx = 0;
+      optBox.innerHTML = routeList
+        .map((r, i) => {
+          const mins = Math.max(1, Math.round(r.duration / 60));
+          const km = (r.distance / 1000).toFixed(1);
+          return `
+            <button type="button" class="explorer-route-option ${i === 0 ? 'active' : ''}" data-ridx="${i}">
+              <span class="font-semibold text-mono">${i === 0 ? 'Rute Tercepat' : 'Rute Alternatif ' + i} · ${mins} mnt</span>
+              <span class="webgis-mono text-secondary-foreground whitespace-nowrap">${km} km</span>
+            </button>`;
+        })
+        .join('');
+
+      drawSelectedRouteOnMap();
+    }
+
+    // -------------------------------------------------------------------------
+    // MODE 3: Peta Sebaran Wilayah (Kartu Ringkasan + Gelembung Proporsional)
+    // -------------------------------------------------------------------------
+    function renderAnalyticsBlock() {
+      clearVectorLayers();
+      updateLegendBar();
+      if (!styleReady || !districtsGeo) return;
+
+      const dark = window.WebGISTheme.isDark();
+      const isFaskes = activeDataset === 'faskes';
+      const items = currentItems();
+
+      const byKec = {};
+      items.forEach((it) => {
+        const k = String(it.kecamatan_id);
+        if (!byKec[k]) byKec[k] = { count: 0, rs: 0, igd: 0, ratingSum: 0, rated: 0 };
+        byKec[k].count += 1;
+        if (isFaskes && it.jenis.includes('RS ')) byKec[k].rs += 1;
+        if (isFaskes && it.igd_24_jam) byKec[k].igd += 1;
+        if (it.rating != null) { byKec[k].ratingSum += Number(it.rating); byKec[k].rated += 1; }
+      });
+
+      const enrichedDistricts = {
+        type: 'FeatureCollection',
+        features: districtsGeo.features.map((f) => {
+          const st = byKec[String(f.properties.id)] || { count: 0, rs: 0, igd: 0, ratingSum: 0, rated: 0 };
+          return {
+            ...f,
+            properties: {
+              ...f.properties,
+              metric_count: st.count,
+              rs_count: st.rs,
+              igd_count: st.igd,
+              avg_rating: st.rated ? (st.ratingSum / st.rated).toFixed(2) : '-',
+            },
+          };
+        }),
+      };
+
+      const bubbleFeatures = enrichedDistricts.features.map((f) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [f.properties.longitude, f.properties.latitude] },
+        properties: f.properties,
+      }));
+
+      map.addSource('exp-districts', { type: 'geojson', data: enrichedDistricts });
+      map.addLayer({
+        id: 'exp-districts-fill',
+        type: 'fill',
+        source: 'exp-districts',
+        paint: {
+          'fill-color': isFaskes
+            ? ['case', ['==', ['get', 'rs_count'], 0], '#ef4444', dark ? '#10b981' : '#1b4332']
+            : (dark ? '#38bdf8' : '#1b4332'),
+          'fill-opacity': [
+            'interpolate', ['linear'], ['get', 'metric_count'],
+            0, 0.08,
+            10, 0.18,
+            25, 0.34,
+          ],
+        },
+      });
+      map.addLayer({
+        id: 'exp-districts-line',
+        type: 'line',
+        source: 'exp-districts',
+        paint: {
+          'line-color': dark ? 'rgba(226, 232, 240, 0.38)' : 'rgba(27, 67, 50, 0.42)',
+          'line-width': 1.5,
+        },
+      });
+
+      map.addSource('exp-analytics-pts', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: bubbleFeatures },
+      });
+      map.addLayer({
+        id: 'exp-analytics-bubbles',
+        type: 'circle',
+        source: 'exp-analytics-pts',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['get', 'metric_count'], 5, 13, 15, 21, 30, 29],
+          'circle-color': isFaskes
+            ? ['case', ['==', ['get', 'rs_count'], 0], '#ef4444', '#10b981']
+            : '#3b82f6',
+          'circle-opacity': 0.84,
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 2,
+        },
+      });
+      map.addLayer({
+        id: 'exp-analytics-labels',
+        type: 'symbol',
+        source: 'exp-analytics-pts',
+        layout: {
+          'text-field': ['to-string', ['get', 'metric_count']],
+          'text-size': 11,
+          'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
+        },
+        paint: { 'text-color': '#ffffff' },
+      });
+
+      document.getElementById('anHudLabel').textContent = isFaskes ? 'SEBARAN FASKES DEPOK' : 'SEBARAN COFFEE SHOP DEPOK';
+      document.getElementById('anHudTotal').textContent = items.length.toLocaleString('id-ID');
+      document.getElementById('anHudSub').textContent = isFaskes ? '27 RS · 38 Pkm · 59 Klinik' : '11 Kecamatan · K-Means k=3';
+
+      const top4 = [...enrichedDistricts.features]
+        .sort((a, b) => b.properties.metric_count - a.properties.metric_count)
+        .slice(0, 4);
+      const maxVal = top4[0] ? top4[0].properties.metric_count : 1;
+      document.getElementById('anHudBars').innerHTML = top4
+        .map((f) => {
+          const pct = Math.round((f.properties.metric_count / maxVal) * 100);
+          return `
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <span class="font-medium text-mono">${escapeHtml(f.properties.name)}</span>
+                <span class="webgis-mono text-secondary-foreground">${f.properties.metric_count}</span>
+              </div>
+              <div style="height:5px;border-radius:999px;background:var(--border);overflow:hidden;">
+                <div style="width:${pct}%;height:100%;background:${isFaskes ? '#10b981' : '#3b82f6'};"></div>
+              </div>
+            </div>`;
+        })
+        .join('');
+
+      map.flyTo({ center: [106.808, -6.401], zoom: 11.7, duration: 650 });
+    }
+
+    // -------------------------------------------------------------------------
+    // Mode & Dataset Switcher
+    // -------------------------------------------------------------------------
+    function applyActiveBlock() {
+      const locatorSide = document.getElementById('locatorSidebar');
+      const routeHud = document.getElementById('routeHudCard');
+      const anHud = document.getElementById('analyticsHudCard');
+      const titleEl = document.getElementById('blockTitle');
+      const subEl = document.getElementById('blockSubtitle');
+
+      document.querySelectorAll('.explorer-mode-tab').forEach((b) => {
+        const isAct = b.dataset.block === activeBlock;
+        b.classList.toggle('active', isAct);
+        b.classList.toggle('kt-btn-primary', isAct);
+        b.classList.toggle('kt-btn-outline', !isAct);
+      });
+
+      locatorSide.classList.toggle('hidden-pane', activeBlock !== 'locator');
+      routeHud.classList.toggle('hidden', activeBlock !== 'route');
+      anHud.classList.toggle('hidden', activeBlock !== 'analytics');
+
+      setTimeout(() => map.resize(), 60);
+
+      if (activeBlock === 'locator') {
+        titleEl.textContent = activeDataset === 'faskes' ? 'Direktori Lokasi Faskes Depok' : 'Direktori Lokasi Coffee Shop Depok';
+        subEl.textContent = 'Cari lokasi pada daftar kiri atau klik titik di peta untuk melihat detail dan menghitung rute tempuh';
+        renderLocatorBlock();
+        map.flyTo({ center: [106.814, -6.398], zoom: 12.1, duration: 550 });
+      } else if (activeBlock === 'route') {
+        titleEl.textContent = 'Simulasi Rute Jalan Riil & Estimasi Waktu Tempuh';
+        subEl.textContent = 'Menghitung rute kendaraan mengikuti jaringan dan arah jalan nyata Kota Depok dari titik asal (A) ke tujuan (B)';
+        populateRouteDestSelect();
+        fetchAndRenderRoute();
+      } else {
+        titleEl.textContent = 'Ringkasan Sebaran Wilayah (11 Kecamatan Depok)';
+        subEl.textContent = 'Visualisasi kepadatan layanan per kecamatan; arahkan kursor ke poligon untuk membaca detail wilayah';
+        renderAnalyticsBlock();
+      }
+    }
+
+    // WebGL Map Interaction Events
+    map.on('mouseenter', 'exp-locator-points', () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'exp-locator-points', () => { map.getCanvas().style.cursor = ''; });
+    map.on('click', 'exp-locator-points', (e) => {
+      const feat = e.features && e.features[0];
+      if (!feat) return;
+      const it = currentItems().find((x) => x.id === Number(feat.properties.id));
+      if (it) {
+        openLocatorPopup(it, true);
+        const listBtn = locatorListEl.querySelector(`.explorer-list-item[data-id="${it.id}"]`);
+        if (listBtn) listBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+
+    map.on('click', (e) => {
+      if (activeBlock === 'route') {
+        originCoord = [Number(e.lngLat.lng.toFixed(6)), Number(e.lngLat.lat.toFixed(6))];
+        originCustomTag.textContent = `Pin A di peta: ${originCoord[1].toFixed(5)}, ${originCoord[0].toFixed(5)}`;
+        originCustomTag.classList.remove('hidden');
+        renderNearestQuickRecs();
+        fetchAndRenderRoute();
+      }
+    });
+
+    map.on('mousemove', 'exp-districts-fill', (e) => {
+      if (activeBlock !== 'analytics') return;
+      const f = e.features && e.features[0];
+      if (!f) return;
+      const p = f.properties;
+      const box = document.getElementById('anHudHoverBox');
+      box.innerHTML = activeDataset === 'faskes'
+        ? `<strong class="text-mono">KEC. ${escapeHtml(p.name)}</strong><br/>Total: <b>${p.metric_count}</b> faskes · <b>${p.rs_count} RS</b> · <b>${p.igd_count}</b> buka 24 Jam · ★ ${p.avg_rating}`
+        : `<strong class="text-mono">KEC. ${escapeHtml(p.name)}</strong><br/>Total: <b>${p.metric_count}</b> coffee shop · Rata-rata rating ★ ${p.avg_rating}`;
+    });
+
+    // UI Controls Events
+    document.querySelectorAll('.explorer-mode-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeBlock = btn.dataset.block;
+        applyActiveBlock();
+      });
+    });
+
+    document.querySelectorAll('.explorer-pill[data-dataset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeDataset = btn.dataset.dataset;
+        quickFilter = 'all';
+        selectedItemId = null;
+        destItem = null;
+        document.querySelectorAll('.explorer-pill[data-dataset]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.dataset === activeDataset);
+        });
+        applyActiveBlock();
+      });
+    });
+
+    locatorQuickEl.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-qf]');
+      if (!btn) return;
+      quickFilter = btn.dataset.qf;
+      renderLocatorBlock();
+    });
+
+    locatorSearch.addEventListener('input', () => {
+      if (activeBlock === 'locator') renderLocatorBlock();
+    });
+
+    locatorListEl.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('.explorer-list-item');
+      if (!btn) return;
+      const it = currentItems().find((x) => x.id === Number(btn.dataset.id));
+      if (it) openLocatorPopup(it, true);
+    });
+
+    document.getElementById('explorerCanvas').addEventListener('click', (ev) => {
+      const rBtn = ev.target.closest('.popup-route-btn');
+      if (!rBtn) return;
+      const it = currentItems().find((x) => x.id === Number(rBtn.dataset.id));
+      if (it) {
+        destItem = it;
+        activeBlock = 'route';
+        applyActiveBlock();
+      }
+    });
+
+    document.getElementById('routeOriginSelect').addEventListener('change', (e) => {
+      const [lat, lng] = e.target.value.split(',').map(Number);
+      originCoord = [lng, lat];
+      document.getElementById('routeOriginCustomTag').classList.add('hidden');
+      document.getElementById('routeGeocodeResults').classList.add('hidden');
+      renderNearestQuickRecs();
+      fetchAndRenderRoute();
+    });
+
+    // Geocoding Nominatim handler
+    const geoInput = document.getElementById('routeGeocodeInput');
+    const geoBtn = document.getElementById('btnRouteGeocode');
+    const geoResults = document.getElementById('routeGeocodeResults');
+    const originCustomTag = document.getElementById('routeOriginCustomTag');
+
+    async function runGeocodeSearch() {
+      const q = geoInput.value.trim();
+      if (q.length < 2) return;
+      geoBtn.disabled = true;
+      geoBtn.textContent = '...';
+      geoResults.classList.remove('hidden');
+      geoResults.innerHTML = '<div class="text-xs text-secondary-foreground px-1">Mencari alamat via Nominatim...</div>';
+      try {
+        const res = await fetch(`${geocodeUrl}?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        const list = data.results || [];
+        if (!list.length) {
+          geoResults.innerHTML = `<div class="text-xs text-secondary-foreground px-1">${escapeHtml(data.error || 'Alamat tidak ditemukan. Coba kata kunci lebih umum atau klik peta.')}</div>`;
+          return;
+        }
+        geoResults.innerHTML = list
+          .slice(0, 4)
+          .map(
+            (r) =>
+              `<button type="button" class="explorer-rec-btn geocode-pick-btn" data-lat="${r.lat}" data-lng="${r.lng}" data-name="${escapeHtml(r.short_name)}">
+                <div class="font-medium text-mono truncate" style="font-size:11px;">${escapeHtml(r.short_name)}</div>
+              </button>`
+          )
+          .join('');
+      } catch (err) {
+        geoResults.innerHTML = '<div class="text-xs text-secondary-foreground px-1">Gagal menghubungi Nominatim.</div>';
+      } finally {
+        geoBtn.disabled = false;
+        geoBtn.textContent = 'Cari';
+      }
+    }
+
+    geoBtn.addEventListener('click', runGeocodeSearch);
+    geoInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); runGeocodeSearch(); }
+    });
+
+    geoResults.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('.geocode-pick-btn');
+      if (!btn) return;
+      const lat = Number(btn.dataset.lat);
+      const lng = Number(btn.dataset.lng);
+      originCoord = [lng, lat];
+      originCustomTag.textContent = `Pin A aktif: ${btn.dataset.name}`;
+      originCustomTag.classList.remove('hidden');
+      geoResults.classList.add('hidden');
+      renderNearestQuickRecs();
+      fetchAndRenderRoute();
+    });
+
+    ['chkNearest24h', 'chkNearestBpjs'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', () => {
+        renderNearestQuickRecs();
+      });
+    });
+
+    document.getElementById('routeQuickRecs').addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-rec-id]');
+      if (!btn) return;
+      const it = currentItems().find((x) => x.id === Number(btn.dataset.recId));
+      if (it) {
+        destItem = it;
+        const sel = document.getElementById('routeDestSelect');
+        if ([...sel.options].some((o) => o.value === String(it.id))) {
+          sel.value = String(it.id);
+        }
+        renderNearestQuickRecs();
+        fetchAndRenderRoute();
+      }
+    });
+
+    document.getElementById('routeDestSelect').addEventListener('change', (e) => {
+      const it = currentItems().find((x) => x.id === Number(e.target.value));
+      if (it) {
+        destItem = it;
+        renderNearestQuickRecs();
+        fetchAndRenderRoute();
+      }
+    });
+
+    document.getElementById('routeOptionsList').addEventListener('click', (ev) => {
+      const btn = ev.target.closest('.explorer-route-option');
+      if (!btn) return;
+      selectedRouteIdx = Number(btn.dataset.ridx);
+      document.querySelectorAll('.explorer-route-option').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.ridx) === selectedRouteIdx);
+      });
+      drawSelectedRouteOnMap();
+    });
+
+    map.on('style.load', () => {
+      styleReady = true;
+      if (districtsGeo && faskesData) applyActiveBlock();
+    });
+
+    window.addEventListener('webgis:theme-changed', () => {
+      styleReady = false;
+      map.setStyle(getCartoStyle(), { diff: false });
+    });
+
+    Promise.all([
+      fetch(geojsonUrl).then((r) => r.json()),
+      fetch(faskesUrl).then((r) => r.json()),
+      fetch(umkmUrl).then((r) => r.json()),
+    ]).then(([geo, fas, umk]) => {
+      districtsGeo = geo;
+      faskesData = fas;
+      umkmData = umk;
+      if (styleReady) applyActiveBlock();
+    });
+  })();
+</script>
+{% endblock %}

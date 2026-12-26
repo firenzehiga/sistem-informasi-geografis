@@ -31,61 +31,7 @@
     </div>
   </div>
 
-  <!-- 1. Unified Interactive Filter Bar (Cross-Filters KPI + Map + Charts + Table) -->
-  <div class="kt-card">
-    <div class="kt-card-content p-5">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-medium text-secondary-foreground" for="filterKecamatan">Kecamatan Depok</label>
-          <select class="kt-select kt-select-sm" data-kt-select="true" data-kt-select-placeholder="Semua 11 Kecamatan" id="filterKecamatan">
-            <option selected value="">Semua 11 Kecamatan</option>
-            {% for kec in depok_kecs %}
-            <option value="{{ kec.id }}">{{ kec.name }} ({{ kec.umkm_count }})</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-medium text-secondary-foreground" for="filterKlaster">Klaster K-Means</label>
-          <select class="kt-select kt-select-sm" data-kt-select="true" data-kt-select-placeholder="Semua Klaster" id="filterKlaster">
-            <option selected value="">Semua Klaster</option>
-            {% for cid, clabel in cluster_choices %}
-            <option value="{{ cid }}">Klaster {{ cid }}: {{ clabel }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-medium text-secondary-foreground" for="filterKategori">Kategori Franchise</label>
-          <select class="kt-select kt-select-sm" data-kt-select="true" data-kt-select-placeholder="Semua Kategori" id="filterKategori">
-            <option selected value="">Semua Kategori</option>
-            {% for kat in kategoris %}
-            <option value="{{ kat.id }}">{{ kat.nama }} ({{ kat.total }})</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-medium text-secondary-foreground" for="filterHarga">Kisaran Harga</label>
-          <select class="kt-select kt-select-sm" data-kt-select="true" data-kt-select-placeholder="Semua Harga" id="filterHarga">
-            <option selected value="">Semua Harga</option>
-            {% for hid, hlabel in harga_choices %}
-            <option value="{{ hid }}">{{ hlabel }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button class="kt-btn kt-btn-sm kt-btn-outline w-full justify-center" id="btnResetFilters" type="button">
-            <i aria-hidden="true" class="ki-filled ki-arrows-circle text-xs"></i>
-            Reset Filter
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2. Live Insight Summary Strip (Updates Simultaneously With Filters) -->
+  <!-- 1. Live Insight Summary Strip (Updates Simultaneously With Filters) -->
   <div class="kt-card">
     <div class="kt-card-content p-5 grid grid-cols-2 sm:grid-cols-4 gap-5">
       <div class="flex flex-col gap-1">
@@ -122,17 +68,81 @@
     </div>
   </div>
 
-  <!-- 2B. Intisari Temuan Dinamis (Otomatis Menyesuaikan Filter untuk Presentasi) -->
+  <!-- 2. Intisari Temuan Dinamis (Otomatis Menyesuaikan Filter untuk Presentasi) -->
   <div class="kt-card">
     <div class="kt-card-header py-3">
       <div class="flex items-center gap-2">
         <i aria-hidden="true" class="ki-filled ki-abstract-26 text-base text-primary"></i>
-        <h2 class="kt-card-title">Intisari Temuan Pasar Coffee Shop Depok</h2>
+        <h2 class="kt-card-title">Ringkasan Data Coffee Shop</h2>
       </div>
-      <span class="text-xs text-secondary-foreground">Poin utama yang berubah otomatis mengikuti filter &amp; kecamatan aktif</span>
+      <span class="text-xs text-secondary-foreground">Otomatis menyesuaikan filter &amp; kecamatan aktif</span>
     </div>
     <div class="kt-card-content p-4 grid grid-cols-1 lg:grid-cols-3 gap-4" id="umkmInsightsGrid">
       <div class="p-3.5 rounded-lg border border-border bg-accent/50 text-xs text-secondary-foreground">Memuat ringkasan temuan UMKM...</div>
+    </div>
+  </div>
+
+  <!-- 3. Filter Wilayah, Kategori, Harga & Multi-Checkbox Klaster K-Means (Tepat di Atas Peta) -->
+  <div class="kt-card">
+    <div class="kt-card-content p-4 flex flex-col gap-3.5">
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-medium text-secondary-foreground" for="filterKecamatan">Kecamatan Depok</label>
+          <select class="kt-select kt-select-sm" data-kt-select="true" data-kt-select-placeholder="Semua Kecamatan" id="filterKecamatan">
+            <option selected value="">Semua Kecamatan</option>
+            {% for kec in depok_kecs %}
+            <option value="{{ kec.id }}">{{ kec.name }} ({{ kec.umkm_count }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-medium text-secondary-foreground" for="filterKategori">Kategori Franchise</label>
+          <select class="kt-select kt-select-sm" data-kt-select="true" data-kt-select-placeholder="Semua Kategori" id="filterKategori">
+            <option selected value="">Semua Kategori</option>
+            {% for kat in kategoris %}
+            <option value="{{ kat.id }}">{{ kat.nama }} ({{ kat.total }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-medium text-secondary-foreground" for="filterHarga">Kisaran Harga</label>
+          <select class="kt-select kt-select-sm" data-kt-select="true" data-kt-select-placeholder="Semua Harga" id="filterHarga">
+            <option selected value="">Semua Harga</option>
+            {% for hid, hlabel in harga_choices %}
+            <option value="{{ hid }}">{{ hlabel }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="flex items-center">
+          <button class="kt-btn kt-btn-sm kt-btn-outline w-full justify-center" id="btnResetFilters" style="height: 36px;" type="button">
+            <i aria-hidden="true" class="ki-filled ki-arrows-circle text-xs"></i>
+            Reset Filter
+          </button>
+        </div>
+      </div>
+
+      <!-- Checkbox Multi-Pilih Klaster K-Means (Sinkron dengan Warna Pin Peta) -->
+      <div class="border-t border-border pt-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5" id="umkmKlasterCheckboxes">
+          <span class="text-xs font-medium text-secondary-foreground me-1">Klaster Pin:</span>
+          {% for cid, clabel in cluster_choices %}
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-accent/40 text-xs font-medium text-foreground cursor-pointer select-none umkm-klaster-pill" data-klaster="{{ cid }}">
+            <input checked class="umkm-klaster-chk" style="accent-color: var(--primary);" type="checkbox" value="{{ cid }}" />
+            <span class="rounded-full size-2 shrink-0 umkm-klaster-dot"></span>
+            <span class="whitespace-nowrap">K{{ cid }}: {{ clabel }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <button class="kt-btn kt-btn-sm kt-btn-ghost text-xs whitespace-nowrap shrink-0" id="btnToggleAllKlaster" style="height: 26px; padding: 0 8px;" type="button">
+          Kosongkan
+        </button>
+      </div>
+
+      <!-- Active Filter Chips (Muncul otomatis saat ada filter aktif) -->
+      <div class="hidden border-t border-border pt-2.5 flex flex-wrap items-center gap-1.5 text-xs" id="umkmActiveFiltersBar"></div>
     </div>
   </div>
 
@@ -338,7 +348,7 @@
 
         <div class="kt-accordion-item" data-kt-accordion-item="true">
           <button class="kt-accordion-toggle" data-kt-accordion-toggle="#umkmAcc3" type="button">
-            <span class="kt-accordion-title text-sm">3. Rumus Normalisasi &amp; Proses Pengolahan K-Means++ (k = 3)</span>
+            <span class="kt-accordion-title text-sm">3. Fitur Segmentasi Bisnis &amp; Proses K-Means++ (k = 3)</span>
             <span class="kt-accordion-indicator">
               <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
               <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
@@ -346,12 +356,12 @@
           </button>
           <div class="kt-accordion-content hidden" id="umkmAcc3">
             <div class="kt-accordion-wrapper text-xs text-secondary-foreground flex flex-col gap-2" style="line-height: 1.6;">
-              <p>K-Means++ (<code>k = 3</code>, <code>seed = 42</code>) mengelompokkan kedai memakai <strong>4 fitur</strong> yang dinormalisasi di memori (angka asli di database tetap utuh):</p>
+              <p>K-Means++ (<code>k = 3</code>, <code>seed = 42</code>) mengelompokkan kedai berdasarkan <strong>3 fitur segmentasi bisnis</strong> yang mudah dibaca:</p>
               <ul class="flex flex-col gap-1 ps-4" style="list-style: disc;">
-                <li><strong>Rating &rarr; Bayesian Weighted Rating + IQR Winsorization:</strong> <code>WR = (v/(v+m))*R + (m/(v+m))*C</code> (<code>C = 4.65</code>, <code>m = 88.75</code>) agar kedai berulasan sedikit tidak dianggap setara dengan kedai ribuan ulasan, lalu dipotong di rentang IQR <code>[4.39, 4.98]</code> agar 3 outlier rating rendah tidak menyedot 1 klaster sendiri.</li>
-                <li><strong>Jumlah Review &rarr; Logaritma:</strong> <code>ln(1 + review)</code> untuk meredam rentang ekstrem dari 2 hingga 10.102 ulasan.</li>
-                <li><strong>Kisaran Harga (1-4) &amp; Akses Jalan (1-6):</strong> dikonversi dengan <em>Ordinal Encoding</em> dari skala terendah ke tertinggi.</li>
-                <li><strong>Standarisasi Z-Score:</strong> <code>z = (x - mean) / std</code> agar keempat fitur punya bobot setara sebelum jarak Euclidean dihitung (konvergen dalam 11 iterasi, WCSS = <code>496.65</code>, Silhouette = <code>0.2031</code>).</li>
+                <li><strong>Rating Google Maps (1,0–5,0):</strong> mengukur tingkat kepuasan pelanggan.</li>
+                <li><strong>Popularitas &rarr; <code>ln(1 + jml_review)</code>:</strong> transformasi logaritma untuk meredam rentang ekstrem dari 2 hingga 10.102 ulasan.</li>
+                <li><strong>Skala Harga Menu (1–4):</strong> 1 (&lt;Rp15rb), 2 (Rp15–25rb), 3 (Rp25–50rb), dan 4 (&gt;Rp50rb).</li>
+                <li><strong>Standarisasi Z-Score:</strong> <code>z = (x - mean) / std</code> agar ketiga fitur punya bobot setara sebelum jarak Euclidean dihitung (konvergen dalam 5 iterasi, WCSS = <code>356,14</code>, Silhouette = <code>0,3737</code>).</li>
               </ul>
             </div>
           </div>
@@ -359,7 +369,7 @@
 
         <div class="kt-accordion-item" data-kt-accordion-item="true">
           <button class="kt-accordion-toggle" data-kt-accordion-toggle="#umkmAcc4" type="button">
-            <span class="kt-accordion-title text-sm">4. Arti 3 Klaster (K0, K1, K2) &amp; Pembaruan Otomatis Saat CRUD</span>
+            <span class="kt-accordion-title text-sm">4. Arti 3 Segmen Klaster (K0, K1, K2) &amp; Pembaruan Otomatis Saat CRUD</span>
             <span class="kt-accordion-indicator">
               <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
               <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
@@ -369,16 +379,16 @@
             <div class="kt-accordion-wrapper text-xs text-secondary-foreground flex flex-col gap-2.5" style="line-height: 1.6;">
               <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
                 <div class="p-3 rounded-lg border border-border bg-accent/50">
-                  <strong class="text-mono">K0: Unggulan &amp; Strategis (56)</strong><br/>
-                  Jalan raya utama/mal, rating tinggi (4.75), ulasan paling ramai (median 499), harga menengah-atas hingga premium. Contoh: Kopi Nako, Jacob Koffie.
+                  <strong class="text-mono">K0: Kafe Premium (22)</strong><br/>
+                  Segmen harga kelas atas (&gt;Rp50rb), ulasan paling ramai (median 499 ulasan), rata-rata rating 4,63. Banyak di Cinere, Sukmajaya, dan Limo.
                 </div>
                 <div class="p-3 rounded-lg border border-border bg-accent/50">
-                  <strong class="text-mono">K1: Lingkungan Populer (85)</strong><br/>
-                  Masuk jalan lokal/perumahan/kampus, rating tertinggi (4.76), harga lebih ramah kantong, mayoritas independen. Contoh: bakalkopi, Toko Kopi Manusia.
+                  <strong class="text-mono">K1: Kafe Menengah Favorit (127)</strong><br/>
+                  Tulang punggung pasar Depok di harga Rp25–50rb, rating tertinggi (4,70), ulasan stabil (median 227). Paling padat di Beji.
                 </div>
                 <div class="p-3 rounded-lg border border-border bg-accent/50">
-                  <strong class="text-mono">K2: Prioritas Kualitas (49)</strong><br/>
-                  Berada di koridor jalan ramai, namun rating tertinggal (4.34) dibanding rata-rata Depok (4.65). Fokus evaluasi layanan &amp; produk.
+                  <strong class="text-mono">K2: Kedai Ekonomis &amp; Rintisan (41)</strong><br/>
+                  Harga paling terjangkau (&lt;Rp25rb), ulasan masih terbatas (median 113), rata-rata rating 4,50. Potensial untuk promosi &amp; penguatan mutu.
                 </div>
               </div>
               <p>Setiap aksi <strong>Tambah, Edit, atau Hapus</strong> di dashboard otomatis mendeteksi kecamatan via PostGIS dan menghitung ulang seluruh K-Means++ secara real-time.</p>
@@ -537,10 +547,25 @@
     const itemById = {};
 
     const selKec = document.getElementById('filterKecamatan');
-    const selKlaster = document.getElementById('filterKlaster');
+    const klasterBox = document.getElementById('umkmKlasterCheckboxes');
+    const btnToggleAllKlaster = document.getElementById('btnToggleAllKlaster');
     const selKategori = document.getElementById('filterKategori');
     const selHarga = document.getElementById('filterHarga');
     const tableSearch = document.getElementById('tableSearchInput');
+
+    const KLASTER_DOT_COLOR = { '0': '#1b4332', '1': '#40916c', '2': '#b54a27' };
+    function paintKlasterDots() {
+      klasterBox.querySelectorAll('.umkm-klaster-pill').forEach((pill) => {
+        const dot = pill.querySelector('.umkm-klaster-dot');
+        const chk = pill.querySelector('.umkm-klaster-chk');
+        if (dot) dot.style.background = KLASTER_DOT_COLOR[pill.dataset.klaster] || '#1b4332';
+        if (chk) pill.style.opacity = chk.checked ? '1' : '0.52';
+      });
+      const allChks = [...klasterBox.querySelectorAll('.umkm-klaster-chk')];
+      const allChecked = allChks.length > 0 && allChks.every((c) => c.checked);
+      btnToggleAllKlaster.textContent = allChecked ? 'Kosongkan' : 'Pilih Semua';
+    }
+    paintKlasterDots();
 
     const statusBanner = document.getElementById('mapStatusBanner');
     const statusText = document.getElementById('mapStatusText');
@@ -936,7 +961,7 @@
       }
 
       const badgeClass = (k) => (k === 0 ? 'kt-badge-success' : k === 1 ? 'kt-badge-primary' : 'kt-badge-warning');
-      const shortClusterName = (k) => (k === 0 ? 'Unggulan' : k === 1 ? 'Populer' : 'Prioritas');
+      const shortClusterName = (k) => (k === 0 ? 'Premium' : k === 1 ? 'Menengah' : 'Ekonomis');
       tbody.innerHTML = slice
         .map(
           (u) => `
@@ -1002,15 +1027,78 @@
         .join('');
     }
 
+    const umkmActiveFiltersBar = document.getElementById('umkmActiveFiltersBar');
+
+    function renderUmkmActiveChips() {
+      const chips = [];
+      if (selKec.value) {
+        const lbl = selKec.options[selKec.selectedIndex]?.textContent.replace(/\s*\(\d+\)\s*$/, '').trim() || selKec.value;
+        chips.push({ key: 'kec', label: `Kecamatan: ${lbl}` });
+      }
+      if (selKategori.value) {
+        const lbl = selKategori.options[selKategori.selectedIndex]?.textContent.replace(/\s*\(\d+\)\s*$/, '').trim() || selKategori.value;
+        chips.push({ key: 'kategori', label: `Kategori: ${lbl}` });
+      }
+      if (selHarga.value) {
+        const lbl = selHarga.options[selHarga.selectedIndex]?.textContent.trim() || selHarga.value;
+        chips.push({ key: 'harga', label: `Harga: ${lbl}` });
+      }
+      const allKChks = [...klasterBox.querySelectorAll('.umkm-klaster-chk')];
+      const checkedKs = allKChks.filter((c) => c.checked);
+      if (allKChks.length > 0 && checkedKs.length < allKChks.length) {
+        const labels = checkedKs.map((c) => `K${c.value}`);
+        chips.push({ key: 'klaster', label: `Klaster: ${labels.length ? labels.join(', ') : 'Tidak ada'}` });
+      }
+
+      if (!chips.length) {
+        umkmActiveFiltersBar.classList.add('hidden');
+        umkmActiveFiltersBar.innerHTML = '';
+        return;
+      }
+      umkmActiveFiltersBar.classList.remove('hidden');
+      umkmActiveFiltersBar.innerHTML =
+        '<span class="text-secondary-foreground font-medium me-1">Filter aktif:</span>' +
+        chips
+          .map(
+            (c) =>
+              `<span class="kt-badge kt-badge-sm kt-badge-outline kt-badge-primary inline-flex items-center gap-1.5">
+                <span>${escapeHtml(c.label)}</span>
+                <button type="button" class="cursor-pointer font-bold leading-none remove-umkm-chip" data-chip="${c.key}" aria-label="Hapus filter ${escapeHtml(c.label)}" style="font-size:14px;line-height:1;padding:0 1px;">&times;</button>
+              </span>`
+          )
+          .join('');
+    }
+
+    umkmActiveFiltersBar.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('.remove-umkm-chip');
+      if (!btn) return;
+      const k = btn.dataset.chip;
+      if (k === 'kec') syncKTSelect(selKec, '');
+      else if (k === 'kategori') syncKTSelect(selKategori, '');
+      else if (k === 'harga') syncKTSelect(selHarga, '');
+      else if (k === 'klaster') {
+        klasterBox.querySelectorAll('.umkm-klaster-chk').forEach((c) => { c.checked = true; });
+        paintKlasterDots();
+      }
+      loadAnalysis();
+    });
+
     // 4. Master Fetch Function
     async function loadAnalysis() {
+      renderUmkmActiveChips();
       statusBanner.classList.remove('hidden');
       retryBtn.classList.add('hidden');
       statusText.textContent = 'Memperbarui data analisis UMKM...';
 
       const params = new URLSearchParams();
       if (selKec.value) params.set('kecamatan_id', selKec.value);
-      if (selKlaster.value) params.set('klaster', selKlaster.value);
+      const allKChks = [...klasterBox.querySelectorAll('.umkm-klaster-chk')];
+      const checkedKs = allKChks.filter((c) => c.checked).map((c) => c.value);
+      if (allKChks.length > 0 && checkedKs.length === 0) {
+        params.set('klasters', 'none');
+      } else if (checkedKs.length > 0 && checkedKs.length < allKChks.length) {
+        params.set('klasters', checkedKs.join(','));
+      }
       if (selKategori.value) params.set('kategori_id', selKategori.value);
       if (selHarga.value) params.set('harga', selHarga.value);
 
@@ -1064,13 +1152,28 @@
     }
 
     // Event Listeners
-    [selKec, selKlaster, selKategori, selHarga].forEach((el) => {
+    [selKec, selKategori, selHarga].forEach((el) => {
       el.addEventListener('change', loadAnalysis);
+    });
+
+    klasterBox.addEventListener('change', (ev) => {
+      if (!ev.target.classList.contains('umkm-klaster-chk')) return;
+      paintKlasterDots();
+      loadAnalysis();
+    });
+
+    btnToggleAllKlaster.addEventListener('click', () => {
+      const chks = [...klasterBox.querySelectorAll('.umkm-klaster-chk')];
+      const allChecked = chks.every((c) => c.checked);
+      chks.forEach((c) => { c.checked = !allChecked; });
+      paintKlasterDots();
+      loadAnalysis();
     });
 
     document.getElementById('btnResetFilters').addEventListener('click', () => {
       syncKTSelect(selKec, '');
-      syncKTSelect(selKlaster, '');
+      klasterBox.querySelectorAll('.umkm-klaster-chk').forEach((c) => { c.checked = true; });
+      paintKlasterDots();
       syncKTSelect(selKategori, '');
       syncKTSelect(selHarga, '');
       tableSearch.value = '';

@@ -31,127 +31,138 @@
     </div>
   </div>
 
-  <!-- 1. Filter Wilayah & Layanan Kesehatan -->
-  <div class="kt-card">
-    <div class="kt-card-content p-5">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-medium text-secondary-foreground" for="faskesFilterKec">Kecamatan Depok</label>
-          <select class="webgis-native-select" id="faskesFilterKec">
-            <option value="">Semua 11 Kecamatan</option>
-            {% for kec in depok_kecs %}
-            <option value="{{ kec.id }}">{{ kec.name }} ({{ kec.faskes_count }})</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-medium text-secondary-foreground" for="faskesFilterJenis">Jenis Faskes</label>
-          <select class="webgis-native-select" id="faskesFilterJenis">
-            <option value="">Semua Jenis</option>
-            {% for j in jenis_list %}
-            <option value="{{ j.id }}">{{ j.nama }} ({{ j.total }})</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-medium text-secondary-foreground" for="faskesFilterKelas">Kelas Rujukan</label>
-          <select class="webgis-native-select" id="faskesFilterKelas">
-            <option value="">Semua Kelas</option>
-            {% for kls in kelas_choices %}
-            <option value="{{ kls }}">{{ kls }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-medium text-secondary-foreground" for="faskesFilterBpjs">Status BPJS</label>
-          <select class="webgis-native-select" id="faskesFilterBpjs">
-            <option value="">Semua Status</option>
-            <option value="1">Menerima BPJS</option>
-            <option value="0">Non-BPJS</option>
-          </select>
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-medium text-secondary-foreground" for="faskesFilterIgd">Layanan 24 Jam</label>
-          <select class="webgis-native-select" id="faskesFilterIgd">
-            <option value="">Semua Jam</option>
-            <option value="1">IGD / PONED 24 Jam</option>
-            <option value="0">Jam Kerja Reguler</option>
-          </select>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button class="kt-btn kt-btn-sm kt-btn-outline w-full justify-center" id="btnResetFaskesFilters" type="button">
-            <i aria-hidden="true" class="ki-filled ki-arrows-circle text-xs"></i>
-            Reset Filter
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2. Empat KPI Ringkasan Pemerataan Faskes -->
+  <!-- 1. Empat KPI Utama Pemerataan, Kualitas, Siaga 24 Jam & Akses Jalan -->
   <div class="kt-card">
     <div class="kt-card-content p-5 grid grid-cols-2 sm:grid-cols-4 gap-5">
       <div class="flex flex-col gap-1">
         <span class="text-xs font-medium text-secondary-foreground">Faskes Tersaring</span>
-        <div class="flex items-baseline gap-2">
+        <div class="flex items-baseline gap-2 flex-wrap">
           <span class="text-2xl font-semibold text-mono webgis-mono" id="faskesKpiTotal">-</span>
-          <span class="text-xs text-muted-foreground">dari <span id="faskesKpiTotalAll">{{ stats.total_faskes }}</span> resmi</span>
+          <span class="text-xs text-muted-foreground" id="faskesKpiSplit">dari <span id="faskesKpiTotalAll">{{ stats.total_faskes }}</span> aktif</span>
         </div>
       </div>
 
       <div class="flex flex-col gap-1">
-        <span class="text-xs font-medium text-secondary-foreground">Rumah Sakit</span>
-        <div class="flex items-baseline gap-2">
-          <span class="text-2xl font-semibold text-mono webgis-mono" id="faskesKpiRs">-</span>
-          <span class="text-xs text-muted-foreground" id="faskesKpiRsSplit">-</span>
+        <span class="text-xs font-medium text-secondary-foreground">Rata-Rata Rating</span>
+        <div class="flex items-baseline gap-2 flex-wrap">
+          <span class="text-2xl font-semibold text-mono webgis-mono" id="faskesKpiRating">-</span>
+          <span class="text-xs text-muted-foreground" id="faskesKpiReviews">-</span>
         </div>
       </div>
 
       <div class="flex flex-col gap-1">
-        <span class="text-xs font-medium text-secondary-foreground">UPTD Puskesmas</span>
-        <div class="flex items-baseline gap-2">
-          <span class="text-2xl font-semibold text-mono webgis-mono" id="faskesKpiPkm">-</span>
-          <span class="text-xs text-muted-foreground">FKTP Pemerintah</span>
+        <span class="text-xs font-medium text-secondary-foreground">Siap 24 Jam &amp; BPJS</span>
+        <div class="flex items-baseline gap-2 flex-wrap">
+          <span class="text-2xl font-semibold text-primary webgis-mono" id="faskesKpiIgd">-</span>
+          <span class="text-xs text-muted-foreground" id="faskesKpiBpjs">-</span>
         </div>
       </div>
 
       <div class="flex flex-col gap-1">
-        <span class="text-xs font-medium text-secondary-foreground">BPJS &amp; Siap 24 Jam</span>
-        <div class="flex items-baseline gap-2">
-          <span class="text-2xl font-semibold text-primary webgis-mono" id="faskesKpiBpjs">-</span>
-          <span class="text-xs text-muted-foreground" id="faskesKpiIgd">-</span>
+        <span class="text-xs font-medium text-secondary-foreground">Akses Jalan Raya</span>
+        <div class="flex items-baseline gap-2 flex-wrap">
+          <span class="text-2xl font-semibold text-mono webgis-mono" id="faskesKpiJalanRaya">-</span>
+          <span class="text-xs text-muted-foreground" id="faskesKpiJalanPct">-</span>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 3. Intisari Temuan Dinamis (Otomatis Menyesuaikan Filter untuk Presentasi) -->
+  <!-- 2. Intisari Temuan Dinamis (Otomatis Menyesuaikan Filter untuk Presentasi & Laporan) -->
   <div class="kt-card">
     <div class="kt-card-header py-3">
       <div class="flex items-center gap-2">
         <i aria-hidden="true" class="ki-filled ki-abstract-26 text-base text-primary"></i>
-        <h2 class="kt-card-title">Intisari Temuan Pemerataan Faskes</h2>
+        <h2 class="kt-card-title">Ringkasan Data Faskes Depok</h2>
       </div>
-      <span class="text-xs text-secondary-foreground">Ringkasan otomatis mengikuti wilayah &amp; filter aktif</span>
+      <span class="text-xs text-secondary-foreground">Otomatis menyesuaikan filter &amp; kecamatan aktif</span>
     </div>
     <div class="kt-card-content p-4 grid grid-cols-1 lg:grid-cols-3 gap-4" id="faskesInsightsGrid">
       <div class="p-3.5 rounded-lg border border-border bg-accent/50 text-xs text-secondary-foreground">Memuat intisari temuan...</div>
     </div>
   </div>
 
-  <!-- 4. Peta Interaktif 2-in-1 (Sebaran + Uji Radius 1-8 km) + 2 Grafik Sinkron -->
+  <!-- 3. Filter Wilayah, Akses, BPJS, 24 Jam & Multi-Checkbox Jenis Faskes (Tepat di Atas Peta) -->
+  <div class="kt-card">
+    <div class="kt-card-content p-4 flex flex-col gap-3.5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-medium text-secondary-foreground" for="faskesFilterKec">Kecamatan Depok</label>
+          <select class="webgis-native-select" id="faskesFilterKec">
+            <option value="">Semua Kecamatan</option>
+            {% for kec in depok_kecs %}
+            <option value="{{ kec.id }}">{{ kec.name }} ({{ kec.faskes_count }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-medium text-secondary-foreground" for="faskesFilterAkses">Akses Jalan (OSM)</label>
+          <select class="webgis-native-select" id="faskesFilterAkses">
+            <option value="">Semua Akses Jalan</option>
+            {% for aks in akses_jalan_choices %}
+            <option value="{{ aks }}">{{ aks }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-medium text-secondary-foreground" for="faskesFilterBpjs">Status BPJS</label>
+          <select class="webgis-native-select" id="faskesFilterBpjs">
+            <option value="">Semua Status BPJS</option>
+            <option value="1">Menerima BPJS</option>
+            <option value="0">Non-BPJS</option>
+            <option value="unknown">Belum Dicek</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-medium text-secondary-foreground" for="faskesFilterIgd">Layanan 24 Jam</label>
+          <select class="webgis-native-select" id="faskesFilterIgd">
+            <option value="">Semua Jam</option>
+            <option value="1">Buka 24 Jam</option>
+            <option value="0">Jam Reguler</option>
+          </select>
+        </div>
+
+        <div class="flex items-center">
+          <button class="kt-btn kt-btn-sm kt-btn-outline w-full justify-center" id="btnResetFaskesFilters" style="height: 36px;" type="button">
+            <i aria-hidden="true" class="ki-filled ki-arrows-circle text-xs"></i>
+            Reset Filter
+          </button>
+        </div>
+      </div>
+
+      <!-- Checkbox Multi-Pilih Jenis Faskes (Sinkron dengan Warna Pin Peta) -->
+      <div class="border-t border-border pt-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5" id="faskesJenisCheckboxes">
+          <span class="text-xs font-medium text-secondary-foreground me-1">Jenis Pin:</span>
+          {% for j in jenis_list %}
+          <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-border bg-accent/40 text-xs font-medium text-foreground cursor-pointer select-none faskes-jenis-pill" data-jenis-name="{{ j.nama }}">
+            <input checked class="faskes-jenis-chk" style="accent-color: var(--primary);" type="checkbox" value="{{ j.id }}" />
+            <span class="rounded-full size-2 shrink-0 faskes-jenis-dot"></span>
+            <span class="faskes-jenis-label whitespace-nowrap">{{ j.nama }} ({{ j.total }})</span>
+          </label>
+          {% endfor %}
+        </div>
+        <button class="kt-btn kt-btn-sm kt-btn-ghost text-xs whitespace-nowrap shrink-0" id="btnToggleAllJenis" style="height: 26px; padding: 0 8px;" type="button">
+          Pilih Semua
+        </button>
+      </div>
+
+      <!-- Active Filter Chips (Muncul otomatis saat ada filter aktif) -->
+      <div class="hidden border-t border-border pt-2.5 flex flex-wrap items-center gap-1.5 text-xs" id="faskesActiveFiltersBar"></div>
+    </div>
+  </div>
+
+  <!-- 4. Peta Interaktif 2-in-1 (Sebaran 5 Jenis + Uji Radius 1-8 km) + 2 Grafik Sinkron -->
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-7.5 items-stretch">
     <div class="lg:col-span-2">
       <div class="kt-card h-full flex flex-col">
         <div class="kt-card-header flex-wrap gap-3 py-3.5">
           <div class="flex flex-col gap-0.5">
             <h2 class="kt-card-title">Peta Sebaran &amp; Uji Radius Jangkauan Faskes Depok</h2>
-            <span class="text-xs text-secondary-foreground">Klik poligon kecamatan untuk menyaring; aktifkan Uji Radius untuk mengukur jarak warga ke RS/IGD terdekat</span>
+            <span class="text-xs text-secondary-foreground">Klik poligon kecamatan untuk menyaring; aktifkan Uji Radius untuk mengukur jarak warga ke RS &amp; layanan 24 Jam</span>
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <select aria-label="Mode warna poligon kecamatan" class="webgis-native-select" id="faskesPolyMode" style="width: 152px; height: 30px; font-size: 12px;">
@@ -175,23 +186,24 @@
           <div class="flex flex-wrap items-center gap-4">
             <label class="flex items-center gap-2 font-medium text-foreground" for="faskesRadiusRange">
               <span>Radius:</span>
-              <input id="faskesRadiusRange" max="8" min="1" step="0.5" style="width: 135px; accent-color: var(--primary);" type="range" value="3" />
+              <input id="faskesRadiusRange" max="8" min="1" step="0.5" style="width: 125px; accent-color: var(--primary);" type="range" value="3" />
               <strong class="text-primary webgis-mono" id="faskesRadiusLabel">3.0 km</strong>
             </label>
-            <span class="text-secondary-foreground">Klik titik mana saja di peta untuk memindahkan lokasi uji</span>
+            <span class="text-secondary-foreground">Klik peta / seret pin oranye (bawaan di Kec. Limo)</span>
           </div>
           <div class="flex flex-wrap items-center gap-2" id="radiusLiveSummary">
             <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-success" id="radiusCountBadge">0 faskes dalam radius</span>
             <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-primary" id="radiusNearestRsBadge">RS terdekat: -</span>
+            <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-warning" id="radiusNearest24hBadge">24 Jam terdekat: -</span>
           </div>
         </div>
 
         <div class="kt-card-content p-0 relative grow flex flex-col">
           <div aria-live="polite" class="flex items-center justify-between gap-3 px-4 py-2 text-xs bg-accent/60 border-b border-border text-foreground" id="faskesStatusBanner" role="status">
-            <span id="faskesStatusText">Memuat 66 data faskes resmi dan 11 poligon PostGIS Depok...</span>
+            <span id="faskesStatusText">Memuat 124 data faskes teraudit dan 11 poligon PostGIS Depok...</span>
             <button class="kt-btn kt-btn-sm kt-btn-outline hidden" id="btnRetryFaskes" type="button">Muat Ulang</button>
           </div>
-          <div aria-label="Peta interaktif fasilitas kesehatan Kota Depok" class="w-full grow" id="faskesMap" style="min-height: 495px;"></div>
+          <div aria-label="Peta interaktif fasilitas kesehatan Kota Depok" class="w-full grow" id="faskesMap" style="min-height: 510px;"></div>
         </div>
 
         <div class="kt-card-footer flex-wrap justify-between gap-3 py-3 text-xs">
@@ -202,21 +214,23 @@
           </div>
           <div class="flex flex-wrap items-center gap-2.5 text-secondary-foreground">
             <span class="font-medium text-foreground">Pin:</span>
-            <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#1b4332;"></span>RS Umum</span>
-            <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#b54a27;"></span>RS Khusus</span>
+            <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#1b4332;"></span>RSU</span>
+            <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#b54a27;"></span>RSK</span>
             <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#40916c;"></span>Puskesmas</span>
+            <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#2a6f97;"></span>K. Utama</span>
+            <span class="inline-flex items-center gap-1"><span class="rounded-full size-2" style="background:#d4a017;"></span>K. Pratama</span>
           </div>
         </div>
       </div>
     </div>
 
     <div class="lg:col-span-1 flex flex-col gap-5">
-      <!-- Grafik 1: Sebaran Faskes 11 Kecamatan / Komposisi Kelas -->
+      <!-- Grafik 1: Sebaran Faskes 11 Kecamatan / Komposisi 5 Jenis -->
       <div class="kt-card flex-1 flex flex-col">
         <div class="kt-card-header py-3.5">
           <div class="flex flex-col gap-0.5">
             <h2 class="kt-card-title" id="faskesBarTitle">Sebaran Faskes di 11 Kecamatan Depok</h2>
-            <span class="text-xs text-secondary-foreground" id="faskesBarSubtitle">Perbandingan kelengkapan faskes per kecamatan</span>
+            <span class="text-xs text-secondary-foreground" id="faskesBarSubtitle">Perbandingan total RS, Puskesmas, dan Klinik</span>
           </div>
         </div>
         <div class="kt-card-content p-4 grow">
@@ -224,21 +238,21 @@
         </div>
       </div>
 
-      <!-- Grafik 2: Proporsi Jenis Faskes + Status Kesiapan Wilayah -->
+      <!-- Grafik 2: Proporsi 5 Jenis Faskes + Ringkasan Kualitas & Kesiapan -->
       <div class="kt-card flex flex-col">
         <div class="kt-card-header py-3.5">
-          <h2 class="kt-card-title">Komposisi Jenis &amp; Status Wilayah</h2>
+          <h2 class="kt-card-title">Komposisi 5 Jenis &amp; Perbandingan</h2>
           <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary">11 Kec</span>
         </div>
         <div class="kt-card-content p-4 flex flex-col gap-3">
-          <div id="faskesDonutChart" style="min-height: 215px;"></div>
+          <div id="faskesDonutChart" style="min-height: 205px;"></div>
           <div class="border-t border-border pt-3 flex flex-col gap-2 text-xs" id="readinessMiniSummary"></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 5. Tabel Daftar Faskes Ber-Pagination + CRUD Langsung -->
+  <!-- 5. Tabel Daftar Faskes Ber-Pagination + Sortable + CRUD Langsung -->
   <div class="kt-card kt-card-grid min-w-full">
     <div class="kt-card-header flex-wrap gap-3">
       <div class="flex flex-col gap-0.5">
@@ -247,7 +261,7 @@
       </div>
       <div class="kt-input" style="width: 230px;">
         <i aria-hidden="true" class="ki-filled ki-magnifier"></i>
-        <input aria-label="Cari nama faskes atau alamat" id="faskesSearchInput" placeholder="Cari nama faskes..." type="text" />
+        <input aria-label="Cari nama faskes, alamat, atau akses jalan" id="faskesSearchInput" placeholder="Cari nama faskes..." type="text" />
       </div>
     </div>
 
@@ -256,27 +270,32 @@
         <table class="kt-table kt-table-border align-middle w-full">
           <thead>
             <tr>
-              <th style="min-width: 210px;">
+              <th style="min-width: 200px;">
                 <button class="kt-table-col text-start w-full cursor-pointer sort-faskes-col" data-sort="nama" type="button">
                   <span class="kt-table-col-label">Nama Faskes &amp; Alamat</span>
                   <span class="kt-table-col-sort"></span>
                 </button>
               </th>
-              <th style="width: 112px;">
+              <th style="width: 106px;">
                 <button class="kt-table-col text-start w-full cursor-pointer sort-faskes-col" data-sort="kecamatan" type="button">
                   <span class="kt-table-col-label">Kecamatan</span>
                   <span class="kt-table-col-sort"></span>
                 </button>
               </th>
-              <th style="width: 120px;">
+              <th style="width: 124px;">
                 <button class="kt-table-col text-start w-full cursor-pointer sort-faskes-col" data-sort="jenis" type="button">
-                  <span class="kt-table-col-label">Jenis &amp; Kelas</span>
+                  <span class="kt-table-col-label">Jenis &amp; Akses</span>
                   <span class="kt-table-col-sort"></span>
                 </button>
               </th>
-              <th style="width: 128px;">Layanan</th>
-              <th style="width: 98px;">Pemilik</th>
-              <th class="text-end" style="width: 155px;">Aksi</th>
+              <th style="width: 90px;">
+                <button class="kt-table-col text-start w-full cursor-pointer sort-faskes-col" data-sort="rating" type="button">
+                  <span class="kt-table-col-label">Rating</span>
+                  <span class="kt-table-col-sort"></span>
+                </button>
+              </th>
+              <th style="width: 118px;">Layanan</th>
+              <th class="text-end" style="width: 148px;">Aksi</th>
             </tr>
           </thead>
           <tbody id="faskesTableBody">
@@ -310,75 +329,77 @@
     <div class="kt-card-header flex-wrap gap-3 py-3.5">
       <div class="flex flex-col gap-0.5">
         <h2 class="kt-card-title">Metodologi &amp; Penjelasan Pengolahan Data Faskes</h2>
-        <span class="text-xs text-secondary-foreground">Klik judul di bawah untuk melihat sumber resmi, aturan warna status poligon, kelas rujukan, dan hitungan uji radius</span>
+        <span class="text-xs text-secondary-foreground">Klik judul di bawah untuk melihat sumber gabungan 124 faskes, audit Scrape.ly + OSM, aturan warna, dan uji radius</span>
       </div>
-      <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary">Dinkes Depok · SIRS Kemenkes</span>
+      <span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary">Dinkes · SIRS · Google Maps · OSM</span>
     </div>
     <div class="kt-card-content px-5 py-1">
       <div class="kt-accordion" data-webgis-accordion="true">
         <div class="kt-accordion-item" data-kt-accordion-item="true">
           <button class="kt-accordion-toggle" data-kt-accordion-toggle="#faskesAcc1" type="button">
-            <span class="kt-accordion-title text-sm">1. Sumber Resmi Pemerintah &amp; Validasi Spasial PostGIS (66 Faskes)</span>
+            <span class="kt-accordion-title text-sm">1. Sumber Data Gabungan (124 Faskes) &amp; Audit Scrape.ly + PostGIS</span>
             <span class="kt-accordion-indicator">
               <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
               <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
             </span>
           </button>
           <div class="kt-accordion-content hidden" id="faskesAcc1">
-            <div class="kt-accordion-wrapper text-xs text-secondary-foreground" style="line-height: 1.6;">
-              Seluruh <strong>38 UPTD Puskesmas</strong> (termasuk pin lokasi Google Maps resmi) dan daftar <strong>Rumah Sakit + status kerja sama BPJS</strong> diambil langsung dari direktori resmi <strong>Dinas Kesehatan Kota Depok</strong> (<code>dinkes.depok.go.id</code>) dan diperkaya dengan data registrasi <strong>SIRS Online Kemenkes</strong> (termasuk RS Eka Hospital Depok). Ke-66 titik koordinat lolos pengujian spasial PostGIS <code>ST_Contains</code> tepat di dalam 11 poligon kecamatan Kota Depok tanpa duplikat.
+            <div class="kt-accordion-wrapper text-xs text-secondary-foreground flex flex-col gap-1.5" style="line-height: 1.6;">
+              <p>Dataset menggabungkan tiga sumber tervalidasi: <strong>27 Rumah Sakit aktif</strong> (22 RSU + 5 RSK dari Dinkes Kota Depok &amp; SIRS Online Kemenkes), <strong>38 UPTD Puskesmas</strong> (100% populasi resmi dari direktori Dinkes Kota Depok), dan <strong>59 Klinik</strong> (2 Klinik Utama + 57 Klinik Pratama dari pemetaan lapangan kelompok). Seluruh 124 titik telah diaudit via <strong>Scrape.ly Google Maps</strong> dan lolos validasi batas wilayah <strong>PostGIS <code>ST_Contains</code></strong> pada 11 poligon kecamatan Depok.</p>
+              <p><strong>Pembersihan Data &amp; Transparansi Sampel:</strong> <code>RS Harapan Depok</code> dihapus karena tutup permanen sejak Maret 2022, <code>Klinik Permata Hati</code> dikeluarkan karena berada di luar batas Kota Depok (Bojong Gede), dan <code>Citama Cipayung</code> diklasifikasikan sesuai izin resminya sebagai Klinik Pratama Rawat Inap. Cakupan RS &amp; Puskesmas bersifat <strong>sensus penuh</strong>, sedangkan 59 Klinik merupakan <strong>sampel representatif</strong> di seluruh 11 kecamatan.</p>
             </div>
           </div>
         </div>
 
         <div class="kt-accordion-item" data-kt-accordion-item="true">
           <button class="kt-accordion-toggle" data-kt-accordion-toggle="#faskesAcc2" type="button">
-            <span class="kt-accordion-title text-sm">2. Cara Pembagian Warna Poligon (Status RS vs 11 Wilayah) &amp; Pin Peta</span>
+            <span class="kt-accordion-title text-sm">2. Klasifikasi Akses Jalan Publik (OSM Overpass) &amp; Rating Google Maps</span>
             <span class="kt-accordion-indicator">
               <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
               <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
             </span>
           </button>
           <div class="kt-accordion-content hidden" id="faskesAcc2">
-            <div class="kt-accordion-wrapper text-xs text-secondary-foreground flex flex-col gap-2" style="line-height: 1.6;">
-              <p>Mode <strong>Warna: Status RS</strong> mengelompokkan kesiapan 11 kecamatan secara otomatis dari basis data:</p>
-              <ul class="flex flex-col gap-1 ps-4" style="list-style: disc;">
-                <li><strong>Terracotta / Merah (Prioritas Tanpa RS):</strong> kecamatan dengan <code>0</code> Rumah Sakit (<strong>Cipayung</strong> dan <strong>Limo</strong>), sehingga warga bergantung pada rujukan ke kecamatan sebelah.</li>
-                <li><strong>Amber / Kuning (Cukup):</strong> kecamatan yang baru memiliki <code>1</code> RS atau <code>1</code> Puskesmas (<strong>Tapos</strong> dan <strong>Cinere</strong>).</li>
-                <li><strong>Hijau Hutan (Lengkap):</strong> kecamatan dengan minimal <code>2</code> RS dan <code>2</code> Puskesmas (7 kecamatan lainnya).</li>
-              </ul>
-              <p>Mode <strong>Warna: 11 Wilayah</strong> menampilkan 11 warna unik untuk memperjelas batas kecamatan. Warna pin membedakan <strong>RS Umum</strong> (hijau tua), <strong>RS Khusus/RSIA</strong> (terracotta), dan <strong>UPTD Puskesmas</strong> (hijau sage).</p>
+            <div class="kt-accordion-wrapper text-xs text-secondary-foreground flex flex-col gap-1.5" style="line-height: 1.6;">
+              <p><strong>Akses Jalan (OpenStreetMap Overpass):</strong> Setiap titik dicocokkan ke ruas jalan publik terdekat (mengecualikan <code>highway=service</code>/jalan parkir internal komplek RS dalam radius 125 m). Ruas <code>trunk/primary/secondary/tertiary</code> dipetakan menjadi <strong>Jalan Raya</strong> (64 faskes / 51,6%), ruas <code>residential/unclassified</code> menjadi <strong>Sedang</strong> (60 faskes / 48,4%), dan <code>living_street/footway</code> menjadi <strong>Gang</strong> (0 faskes). Mayoritas RS (74%) berdiri di koridor Jalan Raya untuk mobilitas ambulans, sedangkan 79% Puskesmas berada di jalan permukiman agar dekat dengan warga.</p>
+              <p><strong>Rating &amp; Ulasan:</strong> Dari <strong>163.531 ulasan Google Maps</strong> (rata-rata 4,39), fasilitas <strong>Pemerintah</strong> (42 unit: 4,41) sedikit mengungguli <strong>Swasta</strong> (82 unit: 4,38), mematahkan asumsi bahwa layanan publik selalu kalah kualitas dibanding swasta.</p>
             </div>
           </div>
         </div>
 
         <div class="kt-accordion-item" data-kt-accordion-item="true">
           <button class="kt-accordion-toggle" data-kt-accordion-toggle="#faskesAcc3" type="button">
-            <span class="kt-accordion-title text-sm">3. Pengertian Kelas Rujukan (A, B, C, FKTP), Status BPJS &amp; PONED 24 Jam</span>
+            <span class="kt-accordion-title text-sm">3. Aturan Warna Poligon (Status RS vs 11 Wilayah) &amp; 5 Warna Pin Peta</span>
             <span class="kt-accordion-indicator">
               <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
               <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
             </span>
           </button>
           <div class="kt-accordion-content hidden" id="faskesAcc3">
-            <div class="kt-accordion-wrapper text-xs text-secondary-foreground flex flex-col gap-1.5" style="line-height: 1.6;">
-              <p><strong>Alur Rujukan Berjenjang Depok:</strong> 38 Puskesmas berperan sebagai <strong>FKTP</strong> (tingkat pertama), merujuk ke <strong>19 RS Kelas C</strong>, naik ke <strong>8 RS Kelas B</strong>, hingga satu-satunya rujukan tertinggi <strong>Kelas A</strong> di Kota Depok yaitu <strong>RS Universitas Indonesia (RSUI, Beji)</strong>.</p>
-              <p><strong>BPJS &amp; 24 Jam:</strong> 64 dari 66 faskes (97%) melayani BPJS (hanya RS Puri Cinere dan RS Brawijaya Depok yang tercatat non-BPJS di Dinkes Depok), sedangkan 40 faskes siaga 24 jam (28 RS + 12 Puskesmas PONED 24 Jam).</p>
+            <div class="kt-accordion-wrapper text-xs text-secondary-foreground flex flex-col gap-2" style="line-height: 1.6;">
+              <p>Mode <strong>Warna: Status RS</strong> mengelompokkan kesiapan 11 kecamatan secara otomatis dari basis data:</p>
+              <ul class="flex flex-col gap-1 ps-4" style="list-style: disc;">
+                <li><strong>Terracotta (Prioritas Tanpa RS):</strong> kecamatan dengan <code>0</code> Rumah Sakit yaitu <strong>Cipayung</strong> (6/6 faskes buka 24 jam) dan <strong>Limo</strong> (hanya 2/5 faskes buka 24 jam, sehingga menjadi wilayah paling rentan saat darurat malam).</li>
+                <li><strong>Amber (Cukup):</strong> kecamatan dengan <code>1</code> RS atau <code>1</code> Puskesmas (<strong>Tapos</strong> dan <strong>Cinere</strong>).</li>
+                <li><strong>Hijau Hutan (Lengkap):</strong> kecamatan dengan minimal <code>2</code> RS dan <code>2</code> Puskesmas (7 kecamatan lainnya).</li>
+              </ul>
+              <p>Mode <strong>Warna: 11 Wilayah</strong> membedakan batas administratif tiap kecamatan. Lima warna pin pada peta sinkron dengan grafik donat: <strong>RS Umum</strong> (hijau tua), <strong>RS Khusus</strong> (terracotta), <strong>Puskesmas</strong> (hijau sage), <strong>Klinik Utama</strong> (biru teluk), dan <strong>Klinik Pratama</strong> (emas).</p>
             </div>
           </div>
         </div>
 
         <div class="kt-accordion-item" data-kt-accordion-item="true">
           <button class="kt-accordion-toggle" data-kt-accordion-toggle="#faskesAcc4" type="button">
-            <span class="kt-accordion-title text-sm">4. Cara Kerja Hitungan Uji Radius Jangkauan (1-8 km) &amp; CRUD</span>
+            <span class="kt-accordion-title text-sm">4. Uji Radius Jangkauan (1-8 km), Cakupan BPJS (100% Terverifikasi) &amp; CRUD PostGIS</span>
             <span class="kt-accordion-indicator">
               <i aria-hidden="true" class="ki-filled ki-plus kt-accordion-indicator-on text-xs"></i>
               <i aria-hidden="true" class="ki-filled ki-minus kt-accordion-indicator-off text-xs"></i>
             </span>
           </button>
           <div class="kt-accordion-content hidden" id="faskesAcc4">
-            <div class="kt-accordion-wrapper text-xs text-secondary-foreground" style="line-height: 1.6;">
-              Saat sakelar <strong>Uji Radius</strong> diaktifkan, setiap klik atau geser pin oranye menghitung jarak garis lurus geodesik (<strong>formula Haversine</strong>, jari-jari bumi 6.371 km) dari titik referensi warga ke seluruh titik faskes tersaring. Sistem langsung menampilkan jumlah faskes dalam radius 1-8 km serta <strong>Rumah Sakit terdekat beserta jaraknya (km)</strong>. Penambahan/edit faskes lewat CRUD (termasuk jenis baru seperti Klinik Pratama) otomatis memperbarui peta, grafik, dan status wilayah.
+            <div class="kt-accordion-wrapper text-xs text-secondary-foreground flex flex-col gap-1.5" style="line-height: 1.6;">
+              <p><strong>Uji Radius (Haversine, R = 6.371 km):</strong> Aktifkan sakelar Uji Radius lalu klik sembarang lokasi (bawaan di Kec. Limo) untuk menghitung jumlah faskes dalam radius 1-8 km, sekaligus mencari <strong>Rumah Sakit terdekat</strong> dan <strong>layanan 24 Jam terdekat</strong> secara langsung.</p>
+              <p><strong>Status BPJS &amp; 24 Jam (124/124 Terverifikasi):</strong> Sebanyak <strong>111 faskes (89,5%)</strong> menerima BPJS Kesehatan dan <strong>13 faskes (10,5%)</strong> non-BPJS (2 RS: RS Puri Cinere &amp; RS Brawijaya Depok + 11 Klinik), serta <strong>74 faskes (59,7%)</strong> buka 24 jam. Fitur <strong>Tambah / Edit / Hapus</strong> langsung di dashboard menyimpan perubahan ke PostgreSQL/PostGIS dan mendeteksi kecamatan otomatis via <code>ST_Contains</code>.</p>
             </div>
           </div>
         </div>
@@ -389,7 +410,7 @@
 
 <!-- Metronic Native Modal: Tambah / Edit Faskes -->
 <div aria-labelledby="faskesModalTitle" aria-modal="true" class="kt-modal" data-kt-modal="true" id="faskesCrudModal" role="dialog">
-  <div class="kt-modal-content w-full" style="max-width: 680px; margin: 28px auto;">
+  <div class="kt-modal-content w-full" style="max-width: 700px; margin: 24px auto;">
     <form id="faskesCrudForm" novalidate>
       {% csrf_token %}
       <input id="crudFaskesId" type="hidden" value="" />
@@ -404,7 +425,7 @@
         </button>
       </div>
 
-      <div class="kt-modal-body flex flex-col gap-4" style="max-height: 74vh;">
+      <div class="kt-modal-body flex flex-col gap-4" style="max-height: 76vh;">
         <div class="hidden px-3.5 py-2.5 rounded-lg text-xs font-medium text-destructive bg-accent/60" id="faskesFormError" role="alert"></div>
 
         <div class="flex flex-col gap-1.5">
@@ -419,13 +440,13 @@
               {% for j in jenis_list %}
               <option value="{{ j.id }}">{{ j.nama }}</option>
               {% endfor %}
-              <option value="__new__">+ Tambah Jenis Baru (misal Klinik Pratama)...</option>
+              <option value="__new__">+ Tambah Jenis Baru...</option>
             </select>
           </div>
 
           <div class="flex flex-col gap-1.5 hidden" id="fCrudJenisBaruWrap">
             <label class="text-xs font-medium text-secondary-foreground" for="fCrudJenisBaru">Nama Jenis Faskes Baru <span class="text-destructive">*</span></label>
-            <input class="kt-input" id="fCrudJenisBaru" maxlength="50" placeholder="Contoh: Klinik Pratama" type="text" />
+            <input class="kt-input" id="fCrudJenisBaru" maxlength="50" placeholder="Contoh: Lab Kesehatan" type="text" />
           </div>
 
           <div class="flex flex-col gap-1.5">
@@ -447,12 +468,40 @@
           </div>
 
           <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-secondary-foreground" for="fCrudAkses">Akses Jalan (OSM)</label>
+            <select class="webgis-native-select" id="fCrudAkses" required>
+              {% for aks in akses_jalan_choices %}
+              <option value="{{ aks }}">{{ aks }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-secondary-foreground" for="fCrudBpjs">Status BPJS Kesehatan</label>
+            <select class="webgis-native-select" id="fCrudBpjs" required>
+              <option value="1">Menerima BPJS</option>
+              <option value="0">Non-BPJS</option>
+              <option value="unknown">Belum Dicek</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
             <label class="text-xs font-medium text-secondary-foreground" for="fCrudKec">Kecamatan Depok (Otomatis PostGIS)</label>
             <select class="webgis-native-select" id="fCrudKec" required>
               {% for kec in depok_kecs %}
               <option value="{{ kec.id }}">{{ kec.name }}</option>
               {% endfor %}
             </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-secondary-foreground" for="fCrudRating">Rating Google Maps (1.0 - 5.0)</label>
+            <input class="kt-input webgis-mono" id="fCrudRating" max="5" min="1" placeholder="Contoh: 4.6" step="0.1" type="number" />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-secondary-foreground" for="fCrudReview">Jumlah Ulasan</label>
+            <input class="kt-input webgis-mono" id="fCrudReview" min="0" placeholder="Contoh: 250" step="1" type="number" />
           </div>
 
           <div class="flex flex-col gap-1.5">
@@ -477,13 +526,9 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-5 pt-1">
-          <label class="flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer" for="fCrudBpjs">
-            <input checked class="kt-switch kt-switch-sm" id="fCrudBpjs" type="checkbox" value="1" />
-            <span>Menerima BPJS Kesehatan</span>
-          </label>
           <label class="flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer" for="fCrudIgd">
             <input class="kt-switch kt-switch-sm" id="fCrudIgd" type="checkbox" value="1" />
-            <span>Layanan IGD / PONED 24 Jam</span>
+            <span>Buka 24 Jam (IGD / PONED / Klinik 24 Jam)</span>
           </label>
         </div>
 
@@ -492,7 +537,7 @@
             <span class="font-medium text-secondary-foreground">Pilih Titik Lokasi di Peta Depok</span>
             <span class="text-primary font-medium" id="fCrudPostgisHint">Klik peta untuk mengisi koordinat &amp; mendeteksi kecamatan</span>
           </div>
-          <div class="w-full rounded-lg border border-border overflow-hidden" id="faskesPickerMap" style="height: 190px;"></div>
+          <div class="w-full rounded-lg border border-border overflow-hidden" id="faskesPickerMap" style="height: 185px;"></div>
         </div>
       </div>
 
@@ -544,11 +589,33 @@
     const geojsonUrl = appEl.dataset.geojsonUrl;
 
     const selKec = document.getElementById('faskesFilterKec');
-    const selJenis = document.getElementById('faskesFilterJenis');
-    const selKelas = document.getElementById('faskesFilterKelas');
+    const jenisBox = document.getElementById('faskesJenisCheckboxes');
+    const btnToggleAllJenis = document.getElementById('btnToggleAllJenis');
+    const selAkses = document.getElementById('faskesFilterAkses');
     const selBpjs = document.getElementById('faskesFilterBpjs');
     const selIgd = document.getElementById('faskesFilterIgd');
     const searchInput = document.getElementById('faskesSearchInput');
+
+    const JENIS_DOT_COLOR = {
+      'RS Umum': '#1b4332',
+      'RS Khusus': '#b54a27',
+      'Puskesmas': '#40916c',
+      'Klinik Utama': '#2a6f97',
+      'Klinik Pratama': '#d4a017',
+    };
+
+    function paintJenisDots() {
+      jenisBox.querySelectorAll('.faskes-jenis-pill').forEach((pill) => {
+        const dot = pill.querySelector('.faskes-jenis-dot');
+        const chk = pill.querySelector('.faskes-jenis-chk');
+        if (dot) dot.style.background = JENIS_DOT_COLOR[pill.dataset.jenisName] || '#6e685d';
+        if (chk) pill.style.opacity = chk.checked ? '1' : '0.52';
+      });
+      const allChks = [...jenisBox.querySelectorAll('.faskes-jenis-chk')];
+      const allChecked = allChks.length > 0 && allChks.every((c) => c.checked);
+      btnToggleAllJenis.textContent = allChecked ? 'Kosongkan' : 'Pilih Semua';
+    }
+    paintJenisDots();
 
     const statusBanner = document.getElementById('faskesStatusBanner');
     const statusText = document.getElementById('faskesStatusText');
@@ -561,6 +628,7 @@
     const radiusLabel = document.getElementById('faskesRadiusLabel');
     const radiusCountBadge = document.getElementById('radiusCountBadge');
     const radiusNearestRsBadge = document.getElementById('radiusNearestRsBadge');
+    const radiusNearest24hBadge = document.getElementById('radiusNearest24hBadge');
 
     // 1. Initialize Leaflet Map
     const map = L.map('faskesMap').setView([-6.395, 106.822], 12);
@@ -570,6 +638,8 @@
       'RS Umum': window.WebGISTheme.createPinIcon('rsu'),
       'RS Khusus': window.WebGISTheme.createPinIcon('rsk'),
       'Puskesmas': window.WebGISTheme.createPinIcon('pkm'),
+      'Klinik Utama': window.WebGISTheme.createPinIcon('ku'),
+      'Klinik Pratama': window.WebGISTheme.createPinIcon('kp'),
       default: window.WebGISTheme.createPinIcon('district'),
     };
 
@@ -584,7 +654,7 @@
 
     let radiusMode = false;
     let radiusKm = 3.0;
-    let radiusOrigin = { lat: -6.419861, lng: 106.795334 }; // Default di Cipayung (contoh kontras wilayah tanpa RS)
+    let radiusOrigin = { lat: -6.3736, lng: 106.7745 }; // Default di Kec. Limo (wilayah paling rentan: 0 RS, 2/5 buka 24 jam)
 
     function escapeHtml(val) {
       return String(val ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -594,6 +664,22 @@
         '"': '&quot;',
         "'": '&#039;',
       }[ch]));
+    }
+
+    function bpjsLabel(val) {
+      if (val === true) return 'Ya';
+      if (val === false) return 'Tidak';
+      return 'Belum Dicek';
+    }
+
+    function bpjsBadgeHtml(val) {
+      if (val === true) {
+        return '<span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-success">BPJS</span>';
+      }
+      if (val === false) {
+        return '<span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-destructive">Non-BPJS</span>';
+      }
+      return '<span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-secondary">Cek BPJS</span>';
     }
 
     function haversineKm(lat1, lon1, lat2, lon2) {
@@ -652,7 +738,6 @@
         };
       }
 
-      // Status Kesiapan RS Choropleth: Terracotta = Tanpa RS, Amber = Cukup, Forest = Lengkap
       const ready = lastData && (lastData.district_readiness || []).find((r) => r.id === idNum);
       let fillColor = dark ? '#40916c' : '#2d6a4f';
       let borderColor = dark ? '#74c69d' : '#1b4332';
@@ -699,7 +784,9 @@
               if (radiusMode) return;
               const cnt = (lastData && lastData.district_counts[String(id)]) || 0;
               const ready = lastData && lastData.district_readiness.find((r) => r.id === id);
-              const note = ready ? `${ready.rs_count} RS · ${ready.pkm_count} Puskesmas (${ready.status})` : `${cnt} faskes`;
+              const note = ready
+                ? `${ready.rs_count} RS · ${ready.pkm_count} Pkm · ${ready.klinik_count} Klinik (${ready.igd_count} 24j · ${ready.status})`
+                : `${cnt} faskes`;
               layer.bindTooltip(
                 `<strong>KEC. ${escapeHtml(name)}</strong><br/><span style="font-size:11px">${escapeHtml(note)}</span>`,
                 { sticky: true }
@@ -737,13 +824,15 @@
         itemById[f.id] = f;
         if (!f.latitude || !f.longitude) return;
         const icon = pinIcons[f.jenis] || pinIcons.default;
+        const ratingTxt = f.rating != null ? `★ ${Number(f.rating).toFixed(1)} (${Number(f.jml_review || 0).toLocaleString('id-ID')} ulasan)` : 'Belum ada rating';
         const marker = L.marker([f.latitude, f.longitude], { icon })
           .bindPopup(
-            `<div style="min-width:225px">
+            `<div style="min-width:235px">
               <strong>${escapeHtml(f.nama)}</strong><br/>
-              <span style="font-size:12px;opacity:.85">${escapeHtml(f.jenis)} (${escapeHtml(f.kelas_faskes)}) · KEC. ${escapeHtml(f.kecamatan)}</span><br/>
+              <span style="font-size:12px;opacity:.88">${escapeHtml(f.jenis)} (${escapeHtml(f.kelas_faskes)}) · KEC. ${escapeHtml(f.kecamatan)}</span><br/>
               <span style="font-size:11.5px">${escapeHtml(f.alamat || '-')}</span><br/>
-              <span style="font-size:11.5px">BPJS: <b>${f.status_bpjs ? 'Ya' : 'Tidak'}</b> · 24 Jam: <b>${f.igd_24_jam ? 'Ya' : 'Tidak'}</b> · ${escapeHtml(f.status_kepemilikan)}</span>
+              <span style="font-size:11.5px"><b>${escapeHtml(ratingTxt)}</b> · Akses: <b>${escapeHtml(f.akses_jalan || '-')}</b></span><br/>
+              <span style="font-size:11.5px">BPJS: <b>${bpjsLabel(f.status_bpjs)}</b> · 24 Jam: <b>${f.igd_24_jam ? 'Ya' : 'Tidak'}</b> · ${escapeHtml(f.status_kepemilikan)}</span>
               <div style="display:flex;gap:6px;margin-top:8px;padding-top:6px;border-top:1px solid rgba(128,128,128,.25)">
                 <button type="button" class="kt-btn kt-btn-sm kt-btn-outline popup-edit-faskes" data-id="${f.id}" style="height:24px;padding:0 8px;font-size:11px">Edit</button>
                 <button type="button" class="kt-btn kt-btn-sm kt-btn-outline popup-delete-faskes" data-id="${f.id}" style="height:24px;padding:0 8px;font-size:11px;color:#b42318">Hapus</button>
@@ -784,6 +873,7 @@
       const pts = lastData.points || [];
       let inRadiusCount = 0;
       let nearestRs = null;
+      let nearest24h = null;
       pts.forEach((f) => {
         const d = haversineKm(radiusOrigin.lat, radiusOrigin.lng, f.latitude, f.longitude);
         if (d <= radiusKm) inRadiusCount += 1;
@@ -792,12 +882,20 @@
             nearestRs = { nama: f.nama, dist: d };
           }
         }
+        if (f.igd_24_jam) {
+          if (!nearest24h || d < nearest24h.dist) {
+            nearest24h = { nama: f.nama, dist: d };
+          }
+        }
       });
 
       radiusCountBadge.textContent = `${inRadiusCount} dari ${pts.length} faskes dalam ${radiusKm.toFixed(1)} km`;
       radiusNearestRsBadge.textContent = nearestRs
         ? `RS terdekat: ${nearestRs.nama} (${nearestRs.dist.toFixed(2)} km)`
         : 'Tidak ada RS pada filter aktif';
+      radiusNearest24hBadge.textContent = nearest24h
+        ? `24 Jam terdekat: ${nearest24h.nama} (${nearest24h.dist.toFixed(2)} km)`
+        : 'Tidak ada faskes 24 Jam pada filter';
     }
 
     map.on('click', (e) => {
@@ -835,7 +933,7 @@
         .join('');
     }
 
-    // 3. Charts (Horizontal Bar + Jenis Donut + Readiness Summary)
+    // 3. Charts (Horizontal Bar + 5-Type Donut + Comparison Summary)
     let barChart = null;
     let donutChart = null;
 
@@ -882,6 +980,13 @@
       const js = data.jenis_summary || [];
       const totalJ = js.reduce((acc, r) => acc + r.total, 0);
       const donutEl = document.getElementById('faskesDonutChart');
+      const colorByJenis = {
+        'RS Umum': pal.primary,
+        'RS Khusus': pal.accent,
+        'Puskesmas': pal.mid,
+        'Klinik Utama': '#2a6f97',
+        'Klinik Pratama': '#d4a017',
+      };
       if (totalJ === 0) {
         donutEl.innerHTML = '<div class="py-10 text-center text-xs text-secondary-foreground">0 faskes cocok dengan filter.</div>';
       } else {
@@ -889,18 +994,18 @@
         donutChart = new ApexCharts(donutEl, {
           chart: {
             type: 'donut',
-            height: 215,
+            height: 205,
             foreColor: pal.foreColor,
             background: 'transparent',
           },
           series: js.map((r) => r.total),
           labels: js.map((r) => r.nama),
-          colors: [pal.primary, pal.accent, pal.mid, '#6e685d'],
+          colors: js.map((r) => colorByJenis[r.nama] || '#6e685d'),
           legend: { show: false },
           stroke: { width: 2, colors: [window.WebGISTheme.isDark() ? '#161d1a' : '#fcfaf5'] },
           dataLabels: {
             enabled: true,
-            style: { fontSize: '11px', fontWeight: 600, colors: ['#ffffff'] },
+            style: { fontSize: '10px', fontWeight: 600, colors: ['#ffffff'] },
             dropShadow: { enabled: false },
           },
           plotOptions: {
@@ -915,23 +1020,31 @@
         donutChart.render();
       }
 
-      // Highlight district readiness summary (focusing on contrast: top 2 + priority districts without RS)
+      const s = data.summary;
       const rd = data.district_readiness || [];
       const priorityList = rd.filter((r) => r.rs_count === 0);
-      const lengkapCount = rd.filter((r) => r.status === 'Lengkap').length;
-      const cukupCount = rd.filter((r) => r.status === 'Cukup').length;
+      const bpjsSummaryRow = s.bpjs_unknown_count > 0
+        ? `<div class="flex items-center justify-between gap-2">
+            <span class="text-mono font-medium">BPJS (Ya / Non / Cek)</span>
+            <span class="webgis-mono text-secondary-foreground whitespace-nowrap shrink-0">${s.bpjs_count} / ${s.bpjs_non_count} / ${s.bpjs_unknown_count}</span>
+          </div>`
+        : `<div class="flex items-center justify-between gap-2">
+            <span class="text-mono font-medium">BPJS (Ya vs Non)</span>
+            <span class="webgis-mono text-secondary-foreground whitespace-nowrap shrink-0">${s.bpjs_count} vs ${s.bpjs_non_count} (${Number(s.bpjs_pct).toFixed(1).replace('.', ',')}%)</span>
+          </div>`;
       document.getElementById('readinessMiniSummary').innerHTML = `
         <div class="flex items-center justify-between gap-2">
-          <span class="text-mono font-medium">Kecamatan Lengkap (≥2 RS)</span>
-          <span class="webgis-mono text-primary font-semibold">${lengkapCount} wilayah</span>
+          <span class="text-mono font-medium">Pemerintah vs Swasta</span>
+          <span class="webgis-mono text-primary font-semibold whitespace-nowrap shrink-0">★ ${Number(s.avg_rating_pemerintah).toFixed(2)} vs ${Number(s.avg_rating_swasta).toFixed(2)}</span>
         </div>
         <div class="flex items-center justify-between gap-2">
-          <span class="text-mono font-medium">Kecamatan Cukup (1 RS)</span>
-          <span class="webgis-mono text-secondary-foreground">${cukupCount} wilayah</span>
+          <span class="text-mono font-medium">Jalan Raya vs Sedang</span>
+          <span class="webgis-mono text-secondary-foreground whitespace-nowrap shrink-0">${s.jalan_raya_count} vs ${s.jalan_sedang_count}</span>
         </div>
+        ${bpjsSummaryRow}
         <div class="flex items-center justify-between gap-2">
           <span class="text-mono font-medium">Prioritas (Tanpa RS)</span>
-          <span class="webgis-mono font-semibold" style="color: var(--atlas-terracotta);">${priorityList.length} (${priorityList.map((x) => x.name).join(', ') || '-'})</span>
+          <span class="webgis-mono font-semibold whitespace-nowrap shrink-0" style="color: var(--atlas-terracotta);">${priorityList.length} (${priorityList.map((x) => x.name).join(', ') || '-'})</span>
         </div>
       `;
     }
@@ -985,12 +1098,19 @@
           f.nama.toLowerCase().includes(q) ||
           f.kecamatan.toLowerCase().includes(q) ||
           f.jenis.toLowerCase().includes(q) ||
+          (f.akses_jalan || '').toLowerCase().includes(q) ||
           (f.alamat || '').toLowerCase().includes(q)
         );
       });
 
       filtered.sort((a, b) => {
         const mul = sortDir === 'asc' ? 1 : -1;
+        if (sortKey === 'rating') {
+          const ra = a.rating == null ? -1 : Number(a.rating);
+          const rb = b.rating == null ? -1 : Number(b.rating);
+          if (ra !== rb) return (ra - rb) * mul;
+          return ((a.jml_review || 0) - (b.jml_review || 0)) * mul;
+        }
         return String(a[sortKey] || '').localeCompare(String(b[sortKey] || '')) * mul;
       });
 
@@ -1029,18 +1149,21 @@
             <td>
               <div class="flex flex-col gap-0.5 text-xs">
                 <span class="font-medium text-mono">${escapeHtml(f.jenis)}</span>
-                <span class="text-secondary-foreground">${escapeHtml(f.kelas_faskes)}</span>
+                <span class="text-secondary-foreground">${escapeHtml(f.akses_jalan || '-')} · ${escapeHtml(f.status_kepemilikan)}</span>
+              </div>
+            </td>
+            <td>
+              <div class="flex flex-col gap-0.5 text-xs">
+                <span class="font-semibold text-mono webgis-mono">${f.rating != null ? '★ ' + Number(f.rating).toFixed(1) : '-'}</span>
+                <span class="text-secondary-foreground">${Number(f.jml_review || 0).toLocaleString('id-ID')} ulasan</span>
               </div>
             </td>
             <td>
               <div class="flex flex-wrap gap-1">
-                <span class="kt-badge kt-badge-xs kt-badge-outline ${f.status_bpjs ? 'kt-badge-success' : 'kt-badge-secondary'}">
-                  ${f.status_bpjs ? 'BPJS' : 'Non-BPJS'}
-                </span>
+                ${bpjsBadgeHtml(f.status_bpjs)}
                 ${f.igd_24_jam ? '<span class="kt-badge kt-badge-xs kt-badge-outline kt-badge-warning">24 Jam</span>' : ''}
               </div>
             </td>
-            <td class="text-xs text-secondary-foreground">${escapeHtml(f.status_kepemilikan)}</td>
             <td class="text-end">
               <div class="inline-flex items-center justify-end gap-1.5">
                 <button type="button" class="kt-btn kt-btn-sm kt-btn-outline focus-faskes-btn" data-id="${f.id}" title="Fokus di peta">Fokus</button>
@@ -1055,16 +1178,83 @@
         .join('');
     }
 
+    const activeFiltersBar = document.getElementById('faskesActiveFiltersBar');
+
+    function renderFaskesActiveChips() {
+      const chips = [];
+      if (selKec.value) {
+        const lbl = selKec.options[selKec.selectedIndex]?.textContent.replace(/\s*\(\d+\)\s*$/, '').trim() || selKec.value;
+        chips.push({ key: 'kec', label: `Kecamatan: ${lbl}` });
+      }
+      if (selAkses.value) {
+        chips.push({ key: 'akses', label: `Akses: ${selAkses.value}` });
+      }
+      if (selBpjs.value) {
+        const lbl = selBpjs.options[selBpjs.selectedIndex]?.textContent.trim() || selBpjs.value;
+        chips.push({ key: 'bpjs', label: `BPJS: ${lbl}` });
+      }
+      if (selIgd.value) {
+        const lbl = selIgd.options[selIgd.selectedIndex]?.textContent.trim() || selIgd.value;
+        chips.push({ key: 'igd', label: `Jam: ${lbl}` });
+      }
+      const allChks = [...jenisBox.querySelectorAll('.faskes-jenis-chk')];
+      const checkedChks = allChks.filter((c) => c.checked);
+      if (allChks.length > 0 && checkedChks.length < allChks.length) {
+        const names = checkedChks.map((c) => c.closest('.faskes-jenis-pill')?.dataset.jenisName || '').filter(Boolean);
+        chips.push({ key: 'jenis', label: `Jenis: ${names.length ? names.join(', ') : 'Tidak ada'}` });
+      }
+
+      if (!chips.length) {
+        activeFiltersBar.classList.add('hidden');
+        activeFiltersBar.innerHTML = '';
+        return;
+      }
+      activeFiltersBar.classList.remove('hidden');
+      activeFiltersBar.innerHTML =
+        '<span class="text-secondary-foreground font-medium me-1">Filter aktif:</span>' +
+        chips
+          .map(
+            (c) =>
+              `<span class="kt-badge kt-badge-sm kt-badge-outline kt-badge-primary inline-flex items-center gap-1.5">
+                <span>${escapeHtml(c.label)}</span>
+                <button type="button" class="cursor-pointer font-bold leading-none remove-faskes-chip" data-chip="${c.key}" aria-label="Hapus filter ${escapeHtml(c.label)}" style="font-size:14px;line-height:1;padding:0 1px;">&times;</button>
+              </span>`
+          )
+          .join('');
+    }
+
+    activeFiltersBar.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('.remove-faskes-chip');
+      if (!btn) return;
+      const k = btn.dataset.chip;
+      if (k === 'kec') selKec.value = '';
+      else if (k === 'akses') selAkses.value = '';
+      else if (k === 'bpjs') selBpjs.value = '';
+      else if (k === 'igd') selIgd.value = '';
+      else if (k === 'jenis') {
+        jenisBox.querySelectorAll('.faskes-jenis-chk').forEach((c) => { c.checked = true; });
+        paintJenisDots();
+      }
+      loadAnalysis();
+    });
+
     // 5. Master Fetch
     async function loadAnalysis() {
+      renderFaskesActiveChips();
       statusBanner.classList.remove('hidden');
       retryBtn.classList.add('hidden');
       statusText.textContent = 'Memperbarui data Faskes Kota Depok...';
 
       const params = new URLSearchParams();
       if (selKec.value) params.set('kecamatan_id', selKec.value);
-      if (selJenis.value) params.set('jenis_id', selJenis.value);
-      if (selKelas.value) params.set('kelas', selKelas.value);
+      const allJenisChks = [...jenisBox.querySelectorAll('.faskes-jenis-chk')];
+      const checkedJenisIds = allJenisChks.filter((c) => c.checked).map((c) => c.value);
+      if (allJenisChks.length > 0 && checkedJenisIds.length === 0) {
+        params.set('jenis_ids', 'none');
+      } else if (checkedJenisIds.length > 0 && checkedJenisIds.length < allJenisChks.length) {
+        params.set('jenis_ids', checkedJenisIds.join(','));
+      }
+      if (selAkses.value) params.set('akses_jalan', selAkses.value);
       if (selBpjs.value) params.set('bpjs', selBpjs.value);
       if (selIgd.value) params.set('igd', selIgd.value);
 
@@ -1083,14 +1273,15 @@
 
         const s = lastData.summary;
         document.getElementById('faskesKpiTotal').textContent = s.total.toLocaleString('id-ID');
-        document.getElementById('faskesKpiTotalAll').textContent = s.total_all.toLocaleString('id-ID');
+        document.getElementById('faskesKpiSplit').textContent = `${s.rs_total} RS · ${s.puskesmas_count} Pkm · ${s.klinik_count} Klinik`;
         const sideBadge = document.getElementById('sidebarFaskesBadge');
         if (sideBadge) sideBadge.textContent = s.total_all;
-        document.getElementById('faskesKpiRs').textContent = s.rs_total.toLocaleString('id-ID');
-        document.getElementById('faskesKpiRsSplit').textContent = `${s.rsu_count} RSU · ${s.rsk_count} RSK`;
-        document.getElementById('faskesKpiPkm').textContent = s.puskesmas_count.toLocaleString('id-ID');
-        document.getElementById('faskesKpiBpjs').textContent = `${s.bpjs_count} BPJS`;
-        document.getElementById('faskesKpiIgd').textContent = `${s.igd_count} siap 24 Jam`;
+        document.getElementById('faskesKpiRating').textContent = s.avg_rating ? Number(s.avg_rating).toFixed(2) : '-';
+        document.getElementById('faskesKpiReviews').textContent = `${Number(s.total_reviews || 0).toLocaleString('id-ID')} ulasan`;
+        document.getElementById('faskesKpiIgd').textContent = s.igd_count.toLocaleString('id-ID');
+        document.getElementById('faskesKpiBpjs').textContent = `24 Jam · ${s.bpjs_count} BPJS`;
+        document.getElementById('faskesKpiJalanRaya').textContent = s.jalan_raya_count.toLocaleString('id-ID');
+        document.getElementById('faskesKpiJalanPct').textContent = `${Number(s.jr_pct || 0).toFixed(1).replace('.', ',')}% koridor utama`;
 
         if (lastData.meta) {
           refreshDropdownMeta(lastData.meta);
@@ -1114,16 +1305,27 @@
 
     function refreshDropdownMeta(meta) {
       if (meta.jenis_list) {
-        const curFilter = selJenis.value;
-        selJenis.innerHTML =
-          '<option value="">Semua Jenis</option>' +
-          meta.jenis_list.map((j) => `<option value="${j.id}">${escapeHtml(j.nama)} (${j.total})</option>`).join('');
-        selJenis.value = curFilter;
+        const checkedSet = new Set([...jenisBox.querySelectorAll('.faskes-jenis-chk:checked')].map((c) => c.value));
+        const existingIds = new Set([...jenisBox.querySelectorAll('.faskes-jenis-chk')].map((c) => c.value));
+        jenisBox.innerHTML =
+          '<span class="text-xs font-medium text-secondary-foreground me-1">Jenis Pin:</span>' +
+          meta.jenis_list
+            .map((j) => {
+              const idStr = String(j.id);
+              const isChecked = existingIds.size === 0 || !existingIds.has(idStr) || checkedSet.has(idStr);
+              return `<label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-border bg-accent/40 text-xs font-medium text-foreground cursor-pointer select-none faskes-jenis-pill" data-jenis-name="${escapeHtml(j.nama)}">
+                <input ${isChecked ? 'checked' : ''} class="faskes-jenis-chk" style="accent-color: var(--primary);" type="checkbox" value="${j.id}" />
+                <span class="rounded-full size-2 shrink-0 faskes-jenis-dot"></span>
+                <span class="faskes-jenis-label whitespace-nowrap">${escapeHtml(j.nama)} (${j.total})</span>
+              </label>`;
+            })
+            .join('');
+        paintJenisDots();
 
         const curModal = fCrudJenis.value;
         fCrudJenis.innerHTML =
           meta.jenis_list.map((j) => `<option value="${j.id}">${escapeHtml(j.nama)}</option>`).join('') +
-          '<option value="__new__">+ Tambah Jenis Baru (misal Klinik Pratama)...</option>';
+          '<option value="__new__">+ Tambah Jenis Baru...</option>';
         if (curModal && [...fCrudJenis.options].some((o) => o.value === curModal)) {
           fCrudJenis.value = curModal;
         }
@@ -1140,12 +1342,27 @@
     }
 
     // Event Listeners
-    [selKec, selJenis, selKelas, selBpjs, selIgd].forEach((el) => el.addEventListener('change', loadAnalysis));
+    [selKec, selAkses, selBpjs, selIgd].forEach((el) => el.addEventListener('change', loadAnalysis));
+
+    jenisBox.addEventListener('change', (ev) => {
+      if (!ev.target.classList.contains('faskes-jenis-chk')) return;
+      paintJenisDots();
+      loadAnalysis();
+    });
+
+    btnToggleAllJenis.addEventListener('click', () => {
+      const chks = [...jenisBox.querySelectorAll('.faskes-jenis-chk')];
+      const allChecked = chks.every((c) => c.checked);
+      chks.forEach((c) => { c.checked = !allChecked; });
+      paintJenisDots();
+      loadAnalysis();
+    });
 
     document.getElementById('btnResetFaskesFilters').addEventListener('click', () => {
       selKec.value = '';
-      selJenis.value = '';
-      selKelas.value = '';
+      jenisBox.querySelectorAll('.faskes-jenis-chk').forEach((c) => { c.checked = true; });
+      paintJenisDots();
+      selAkses.value = '';
       selBpjs.value = '';
       selIgd.value = '';
       searchInput.value = '';
@@ -1207,7 +1424,7 @@
       btn.addEventListener('click', () => {
         const key = btn.dataset.sort;
         if (sortKey === key) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
-        else { sortKey = key; sortDir = 'asc'; }
+        else { sortKey = key; sortDir = key === 'rating' ? 'desc' : 'asc'; }
         currentPage = 1;
         renderTable();
       });
@@ -1269,12 +1486,15 @@
     const fCrudJenisBaru = document.getElementById('fCrudJenisBaru');
     const fCrudKelas = document.getElementById('fCrudKelas');
     const fCrudPemilik = document.getElementById('fCrudPemilik');
+    const fCrudAkses = document.getElementById('fCrudAkses');
+    const fCrudBpjs = document.getElementById('fCrudBpjs');
     const fCrudKec = document.getElementById('fCrudKec');
+    const fCrudRating = document.getElementById('fCrudRating');
+    const fCrudReview = document.getElementById('fCrudReview');
     const fCrudAlamat = document.getElementById('fCrudAlamat');
     const fCrudSumber = document.getElementById('fCrudSumber');
     const fCrudLat = document.getElementById('fCrudLat');
     const fCrudLng = document.getElementById('fCrudLng');
-    const fCrudBpjs = document.getElementById('fCrudBpjs');
     const fCrudIgd = document.getElementById('fCrudIgd');
     const postgisHint = document.getElementById('fCrudPostgisHint');
     const btnSubmit = document.getElementById('btnSubmitFaskes');
@@ -1403,12 +1623,15 @@
         fCrudJenis.value = String(item.jenis_id);
         fCrudKelas.value = item.kelas_faskes;
         fCrudPemilik.value = item.status_kepemilikan;
+        fCrudAkses.value = item.akses_jalan && item.akses_jalan !== '-' ? item.akses_jalan : 'Sedang';
+        fCrudBpjs.value = item.status_bpjs === true ? '1' : (item.status_bpjs === false ? '0' : 'unknown');
         fCrudKec.value = String(item.kecamatan_id);
+        fCrudRating.value = item.rating != null ? item.rating : '';
+        fCrudReview.value = item.jml_review != null ? item.jml_review : 0;
         fCrudAlamat.value = item.alamat || '';
         fCrudSumber.value = item.sumber_referensi || '';
         fCrudLat.value = item.latitude;
         fCrudLng.value = item.longitude;
-        fCrudBpjs.checked = Boolean(item.status_bpjs);
         fCrudIgd.checked = Boolean(item.igd_24_jam);
         postgisHint.textContent = `Lokasi saat ini di KEC. ${item.kecamatan}`;
         showModal(crudModalEl);
@@ -1421,9 +1644,12 @@
         if (fCrudJenis.options.length > 0) fCrudJenis.selectedIndex = 0;
         fCrudKelas.value = 'FKTP';
         fCrudPemilik.value = 'Swasta';
+        fCrudAkses.value = 'Jalan Raya';
+        fCrudBpjs.value = '1';
+        fCrudRating.value = '';
+        fCrudReview.value = '0';
         fCrudAlamat.value = '';
         fCrudSumber.value = 'Input Dashboard WebGIS';
-        fCrudBpjs.checked = true;
         fCrudIgd.checked = false;
         const defLat = -6.395;
         const defLng = 106.822;
@@ -1442,7 +1668,7 @@
       delError.classList.add('hidden');
       document.getElementById('deleteFaskesName').textContent = item.nama;
       document.getElementById('deleteFaskesMeta').textContent =
-        `${item.jenis} (${item.kelas_faskes}) · KEC. ${item.kecamatan} · ${item.status_kepemilikan}`;
+        `${item.jenis} (${item.kelas_faskes}) · KEC. ${item.kecamatan} · ${item.akses_jalan || '-'} · ${item.status_kepemilikan}`;
       showModal(deleteModalEl);
     }
 
@@ -1459,12 +1685,15 @@
         jenis_baru: fCrudJenis.value === '__new__' ? fCrudJenisBaru.value.trim() : '',
         kelas_faskes: fCrudKelas.value,
         status_kepemilikan: fCrudPemilik.value,
+        akses_jalan: fCrudAkses.value,
+        status_bpjs: fCrudBpjs.value,
         kecamatan_id: fCrudKec.value,
+        rating: fCrudRating.value.trim(),
+        jml_review: fCrudReview.value.trim(),
         alamat: fCrudAlamat.value.trim(),
         sumber_referensi: fCrudSumber.value.trim(),
         latitude: fCrudLat.value,
         longitude: fCrudLng.value,
-        status_bpjs: fCrudBpjs.checked,
         igd_24_jam: fCrudIgd.checked,
       };
 

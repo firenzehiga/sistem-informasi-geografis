@@ -1,8 +1,15 @@
 """Utilitas perhitungan klaster K-Means++ (k=3) untuk tabel UMKM Coffee Shop Depok.
 
-Digunakan bersama oleh perintah import awal dan fitur CRUD langsung di dashboard
-agar setiap penambahan, perubahan, atau penghapusan data langsung memperbarui
-segmentasi klaster secara deterministik (seed=42).
+Menggunakan 3 fitur segmentasi bisnis yang jelas dan mudah dijelaskan:
+1. Rating Google Maps (1.0 - 5.0)
+2. Popularitas: ln(1 + jml_review) untuk meredam ketimpangan skala ulasan
+3. Skala Harga Menu (1: <Rp15rb, 2: Rp15-25rb, 3: Rp25-50rb, 4: >Rp50rb)
+
+Ketiga fitur distandarisasi dengan Z-Score lalu dikelompokkan memakai K-Means++
+deterministik (k=3, seed=42) dan diurutkan otomatis menjadi:
+- K0: Kafe Premium (harga >Rp50rb, ulasan paling ramai)
+- K1: Kafe Menengah Favorit (harga Rp25-50rb, rating tertinggi)
+- K2: Kedai Ekonomis & Rintisan (harga <Rp25rb, ulasan masih rendah)
 """
 
 import math
@@ -14,9 +21,9 @@ from django.db import transaction
 from petaindonesia.models import Umkm
 
 CLUSTER_LABELS = {
-    0: 'Unggulan & Strategis',
-    1: 'Lingkungan Populer',
-    2: 'Prioritas Peningkatan Kualitas',
+    0: 'Kafe Premium',
+    1: 'Kafe Menengah Favorit',
+    2: 'Kedai Ekonomis & Rintisan',
 }
 
 
@@ -74,15 +81,35 @@ def kmeans_plus_plus(vectors: list[list[float]], k: int = 3, seed: int = 42, max
     return labels, centroids, wcss, iteration
 
 
+def silhouette_score(vectors: list[list[float]], labels: list[int], k: int = 3) -> float:
+    """Hitung rata-rata Silhouette Score untuk mengevaluasi pemisahan klaster."""
+    n = len(vectors)
+    if n <= k:
+        return 0.0
+    by_c = {c: [i for i, lbl in enumerate(labels) if lbl == c] for c in range(k)}
+    scores = []
+    for i in range(n):
+        ci = labels[i]
+        same = [j for j in by_c[ci] if j != i]
+        a_i = sum(math.sqrt(_sq_dist(vectors[i], vectors[j])) for j in same) / len(same) if same else 0.0
+        b_i = min(
+            sum(math.sqrt(_sq_dist(vectors[i], vectors[j])) for j in members) / len(members)
+            for c, members in by_c.items()
+            if c != ci and members
+        )
+        denom = max(a_i, b_i)
+        scores.append((b_i - a_i) / denom if denom > 0 else 0.0)
+    return sum(scores) / len(scores) if scores else 0.0
+
+
 def recompute_all_umkm_clusters() -> dict:
-    """Hitung ulang Bayesian WR + IQR Winsorization + log1p(review) + Z-Score + K-Means++ (k=3)
+    """Hitung ulang segmentasi 3-fitur (Rating, ln(1+Review), Harga) + Z-Score + K-Means++ (k=3)
     untuk seluruh baris di tabel `umkm`, lalu simpan secara atomik ke database."""
     items = list(Umkm.objects.all().order_by('id'))
     n = len(items)
     if n == 0:
         return {'count': 0, 'updated': 0}
 
-    # Jika jumlah data kurang dari 3, tetapkan default klaster 1
     if n < 3:
         for obj in items:
             obj.klaster = 1
@@ -90,49 +117,27 @@ def recompute_all_umkm_clusters() -> dict:
         Umkm.objects.bulk_update(items, ['klaster', 'label_klaster'])
         return {'count': n, 'updated': n}
 
-    ratings = [float(obj.rating if obj.rating is not None else 4.7) for obj in items]
-    reviews = [max(0, int(obj.jml_review or 0)) for obj in items]
-    hargas = [int(obj.kategori_harga or 3) for obj in items]
-    jalans = [int(obj.lokasi_jalan or 3) for obj in items]
-
-    rating_mean = statistics.mean(ratings)
-    reviews_sorted = sorted(reviews)
-    q1_review = statistics.quantiles(reviews_sorted, n=4)[0]
-    C = rating_mean
-    m = q1_review
-
-    wrs = []
-    log_revs = []
-    for R, v in zip(ratings, reviews):
-        wr = (v / (v + m)) * R + (m / (v + m)) * C if (v + m) > 0 else C
-        wrs.append(wr)
-        log_revs.append(math.log1p(v))
-
-    wr_sorted = sorted(wrs)
-    wr_q1, _, wr_q3 = statistics.quantiles(wr_sorted, n=4)
-    wr_iqr = wr_q3 - wr_q1
-    wr_lower = wr_q1 - 1.5 * wr_iqr
-    wr_upper = wr_q3 + 1.5 * wr_iqr
-
     raw_features = [
         [
-            min(max(wr, wr_lower), wr_upper),
-            lr,
-            float(h),
-            float(j),
+            float(obj.rating if obj.rating is not None else 4.7),
+            math.log1p(max(0, int(obj.jml_review or 0))),
+            float(int(obj.kategori_harga or 3)),
         ]
-        for wr, lr, h, j in zip(wrs, log_revs, hargas, jalans)
+        for obj in items
     ]
 
-    means = [statistics.mean(f[d] for f in raw_features) for d in range(4)]
-    stds = [statistics.pstdev(f[d] for f in raw_features) or 1.0 for d in range(4)]
-    z_vectors = [[(f[d] - means[d]) / stds[d] for d in range(4)] for f in raw_features]
+    means = [statistics.mean(f[d] for f in raw_features) for d in range(3)]
+    stds = [statistics.pstdev(f[d] for f in raw_features) or 1.0 for d in range(3)]
+    z_vectors = [[(f[d] - means[d]) / stds[d] for d in range(3)] for f in raw_features]
 
     raw_labels, raw_centroids, wcss, n_iter = kmeans_plus_plus(z_vectors, k=3, seed=42)
+    sil = silhouette_score(z_vectors, raw_labels, k=3)
 
+    # Urutkan klaster secara deterministik dari harga & popularitas tertinggi ke terendah:
+    # K0 = Kafe Premium, K1 = Kafe Menengah Favorit, K2 = Kedai Ekonomis & Rintisan
     cluster_rank = sorted(
         range(3),
-        key=lambda c: raw_centroids[c][0] + raw_centroids[c][1] + 0.5 * raw_centroids[c][3],
+        key=lambda c: 1.2 * raw_centroids[c][2] + 0.8 * raw_centroids[c][1] + 0.5 * raw_centroids[c][0],
         reverse=True,
     )
     remap = {old_c: new_c for new_c, old_c in enumerate(cluster_rank)}
@@ -154,5 +159,6 @@ def recompute_all_umkm_clusters() -> dict:
         'count': n,
         'updated': len(changed_objs),
         'wcss': round(wcss, 2),
+        'silhouette': round(sil, 4),
         'iterations': n_iter,
     }

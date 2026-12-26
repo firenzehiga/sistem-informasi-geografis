@@ -66,11 +66,14 @@ class FaskesAdmin(GISModelAdmin):
         'jenis_faskes',
         'kelas_faskes',
         'kecamatan',
+        'rating',
+        'jml_review',
+        'akses_jalan',
         'status_kepemilikan',
         'status_bpjs',
         'igd_24_jam',
     )
     search_fields = ('id', 'nama', 'alamat', 'kecamatan__name', 'jenis_faskes__nama')
-    list_filter = ('jenis_faskes', 'kelas_faskes', 'status_kepemilikan', 'status_bpjs', 'igd_24_jam')
+    list_filter = ('jenis_faskes', 'kelas_faskes', 'akses_jalan', 'status_kepemilikan', 'status_bpjs', 'igd_24_jam')
     autocomplete_fields = ('kecamatan',)
     ordering = ('id',)
